@@ -19,3 +19,5 @@ Decisions: CONTINUE, REROUTE, RETURN HOME, ALTERNATIVE RECOVERY LOCATION, REQUES
 
 ## Progress
 - Week 1 Day 1: environment checked, .venv created, folder structure created, Git started.
+- Week 1 Day 1 complete: venv, folder structure, Git, requirements.txt, first pytest passing.
+- Week 1 Day 2 complete: variables, functions, dictionaries, fixed-threshold baseline, first status-based decision with reasons, 11 tests passing.
