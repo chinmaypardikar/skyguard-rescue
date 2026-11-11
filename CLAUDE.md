@@ -1,0 +1,21 @@
+# CLAUDE.md - SKYGUARD RESCUE project memory
+
+## Project
+Python research prototype: weather/wind, energy prediction, camera perception,
+risk assessment, recovery decision engine, Streamlit dashboard.
+Decisions: CONTINUE, REROUTE, RETURN HOME, ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN.
+
+## Rules
+- The AI only advises. It never controls motors or bypasses safety constraints.
+- Mandatory safety rules override any favourable risk score.
+- Never connect to or arm a real drone without explicit permission.
+- Label simulated data clearly. Never present simulated results as real measurements.
+- Use pathlib for paths. Keep configuration separate from code. Write tests.
+- User is a beginner: explain in simple English, one step at a time, wait for confirmation.
+
+## Setup
+- Mac: Apple Silicon, Python 3.12.12 from Homebrew, virtual environment in .venv
+- Do not use the conda base Python (3.14) for this project.
+
+## Progress
+- Week 1 Day 1: environment checked, .venv created, folder structure created, Git started.
