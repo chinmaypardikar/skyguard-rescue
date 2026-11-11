@@ -23,3 +23,4 @@ Decisions: CONTINUE, REROUTE, RETURN HOME, ALTERNATIVE RECOVERY LOCATION, REQUES
 - Week 1 Day 2 complete: variables, functions, dictionaries, fixed-threshold baseline, first status-based decision with reasons, 11 tests passing.
 - Week 1 Day 3 complete: lists and loops (wind statistics), JSON files with pathlib, config/settings.json with validation, 21 tests passing.
 - Week 1 Day 4 complete: mission planner (polygon tools, camera line spacing, lawnmower waypoints, plan_mission(), mission settings in config), 59 tests passing.
+- Week 2 Step A complete: Open-Meteo download, checked hourly parser, offline-saved forecast, 66 tests passing.
