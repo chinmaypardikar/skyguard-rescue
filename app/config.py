@@ -15,6 +15,15 @@ REQUIRED_SETTINGS = {
         "reserve_percent",
     ],
     "wind": ["limit_ms"],
+    "mission": [
+        "altitude_m",
+        "camera_hfov_deg",
+        "camera_vfov_deg",
+        "side_overlap",
+        "forward_overlap",
+        "cruise_speed_ms",
+        "max_area_side_m",
+    ],
 }
 
 
@@ -34,6 +43,12 @@ def load_settings(path=CONFIG_PATH):
         raise ValueError("Return-home threshold must be lower than the warning threshold")
     if settings["wind"]["limit_ms"] <= 0:
         raise ValueError("Wind limit must be greater than zero")
+
+    mission = settings["mission"]
+    if mission["cruise_speed_ms"] <= 0:
+        raise ValueError("Cruise speed must be greater than zero")
+    if mission["max_area_side_m"] <= 0:
+        raise ValueError("Maximum area side must be greater than zero")
 
     return settings
 

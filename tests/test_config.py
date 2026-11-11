@@ -14,6 +14,15 @@ def valid_settings():
             "reserve_percent": 10,
         },
         "wind": {"limit_ms": 8.0},
+        "mission": {
+            "altitude_m": 30,
+            "camera_hfov_deg": 70,
+            "camera_vfov_deg": 55,
+            "side_overlap": 0.6,
+            "forward_overlap": 0.7,
+            "cruise_speed_ms": 5.0,
+            "max_area_side_m": 500,
+        },
     }
 
 
@@ -40,6 +49,24 @@ def test_missing_value_is_rejected(tmp_path):
 def test_inconsistent_thresholds_are_rejected(tmp_path):
     settings = valid_settings()
     settings["battery"]["return_home_threshold_percent"] = 60   # above the warning level
+    path = tmp_path / "settings.json"
+    save_json(settings, path)
+    with pytest.raises(ValueError):
+        load_settings(path)
+
+
+def test_missing_mission_section_is_rejected(tmp_path):
+    settings = valid_settings()
+    del settings["mission"]
+    path = tmp_path / "settings.json"
+    save_json(settings, path)
+    with pytest.raises(ValueError):
+        load_settings(path)
+
+
+def test_zero_cruise_speed_is_rejected(tmp_path):
+    settings = valid_settings()
+    settings["mission"]["cruise_speed_ms"] = 0
     path = tmp_path / "settings.json"
     save_json(settings, path)
     with pytest.raises(ValueError):

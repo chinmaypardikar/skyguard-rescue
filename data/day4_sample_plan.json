@@ -1,0 +1,235 @@
+{
+  "data_source": "SIMULATED",
+  "plan": {
+    "land": {
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          120.0,
+          0.0
+        ],
+        [
+          140.0,
+          60.0
+        ],
+        [
+          70.0,
+          100.0
+        ],
+        [
+          0.0,
+          80.0
+        ]
+      ],
+      "area_m2": 11300.0,
+      "perimeter_m": 416.66922957915824,
+      "bounding_box": {
+        "min_x": 0.0,
+        "max_x": 140.0,
+        "min_y": 0.0,
+        "max_y": 100.0
+      }
+    },
+    "spacing": {
+      "altitude_m": 30.0,
+      "footprint_width_m": 42.01245229258258,
+      "footprint_height_m": 31.234023033104773,
+      "line_spacing_m": 16.80498091703303,
+      "photo_spacing_m": 9.370206909931433
+    },
+    "waypoints": [
+      {
+        "id": 0,
+        "type": "HOME",
+        "x": 0.0,
+        "y": 0.0,
+        "line": null
+      },
+      {
+        "id": 1,
+        "type": "SURVEY",
+        "x": 0.0,
+        "y": 8.402490458516516,
+        "line": 0
+      },
+      {
+        "id": 2,
+        "type": "SURVEY",
+        "x": 122.80083015283884,
+        "y": 8.402490458516516,
+        "line": 0
+      },
+      {
+        "id": 3,
+        "type": "SURVEY",
+        "x": 128.40249045851652,
+        "y": 25.207471375549545,
+        "line": 1
+      },
+      {
+        "id": 4,
+        "type": "SURVEY",
+        "x": 0.0,
+        "y": 25.207471375549545,
+        "line": 1
+      },
+      {
+        "id": 5,
+        "type": "SURVEY",
+        "x": 0.0,
+        "y": 42.01245229258258,
+        "line": 2
+      },
+      {
+        "id": 6,
+        "type": "SURVEY",
+        "x": 134.00415076419418,
+        "y": 42.01245229258258,
+        "line": 2
+      },
+      {
+        "id": 7,
+        "type": "SURVEY",
+        "x": 139.60581106987186,
+        "y": 58.817433209615615,
+        "line": 3
+      },
+      {
+        "id": 8,
+        "type": "SURVEY",
+        "x": 0.0,
+        "y": 58.817433209615615,
+        "line": 3
+      },
+      {
+        "id": 9,
+        "type": "SURVEY",
+        "x": 0.0,
+        "y": 75.62241412664865,
+        "line": 4
+      },
+      {
+        "id": 10,
+        "type": "SURVEY",
+        "x": 112.66077527836487,
+        "y": 75.62241412664865,
+        "line": 4
+      },
+      {
+        "id": 11,
+        "type": "SURVEY",
+        "x": 83.25205867355706,
+        "y": 92.42739504368168,
+        "line": 5
+      },
+      {
+        "id": 12,
+        "type": "SURVEY",
+        "x": 43.495882652885896,
+        "y": 92.42739504368168,
+        "line": 5
+      },
+      {
+        "id": 13,
+        "type": "RETURN",
+        "x": 0.0,
+        "y": 0.0,
+        "line": null
+      }
+    ],
+    "route": {
+      "legs": [
+        {
+          "from_id": 0,
+          "to_id": 1,
+          "length_m": 8.402490458516516,
+          "heading_deg": 0.0
+        },
+        {
+          "from_id": 1,
+          "to_id": 2,
+          "length_m": 122.80083015283884,
+          "heading_deg": 90.0
+        },
+        {
+          "from_id": 2,
+          "to_id": 3,
+          "length_m": 17.71400524449649,
+          "heading_deg": 18.434948822922035
+        },
+        {
+          "from_id": 3,
+          "to_id": 4,
+          "length_m": 128.40249045851652,
+          "heading_deg": 270.0
+        },
+        {
+          "from_id": 4,
+          "to_id": 5,
+          "length_m": 16.804980917033035,
+          "heading_deg": 0.0
+        },
+        {
+          "from_id": 5,
+          "to_id": 6,
+          "length_m": 134.00415076419418,
+          "heading_deg": 90.0
+        },
+        {
+          "from_id": 6,
+          "to_id": 7,
+          "length_m": 17.714005244496498,
+          "heading_deg": 18.434948822922028
+        },
+        {
+          "from_id": 7,
+          "to_id": 8,
+          "length_m": 139.60581106987186,
+          "heading_deg": 270.0
+        },
+        {
+          "from_id": 8,
+          "to_id": 9,
+          "length_m": 16.804980917033035,
+          "heading_deg": 0.0
+        },
+        {
+          "from_id": 9,
+          "to_id": 10,
+          "length_m": 112.66077527836487,
+          "heading_deg": 90.0
+        },
+        {
+          "from_id": 10,
+          "to_id": 11,
+          "length_m": 33.87152190208971,
+          "heading_deg": 299.74488129694225
+        },
+        {
+          "from_id": 11,
+          "to_id": 12,
+          "length_m": 39.75617602067116,
+          "heading_deg": 270.0
+        },
+        {
+          "from_id": 12,
+          "to_id": 13,
+          "length_m": 102.15045355902447,
+          "heading_deg": 205.20144739900294
+        }
+      ],
+      "legs_count": 13,
+      "total_distance_m": 890.6926719871474,
+      "survey_distance_m": 677.2302337444575,
+      "transit_distance_m": 213.46243824268993
+    },
+    "estimates": {
+      "flight_time_min": 2.9689755732904914,
+      "photos_needed": 73,
+      "note": "Geometry only: no wind, take-off, landing or battery effects yet."
+    }
+  }
+}

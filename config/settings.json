@@ -7,5 +7,14 @@
   },
   "wind": {
     "limit_ms": 8.0
+  },
+  "mission": {
+    "altitude_m": 30,
+    "camera_hfov_deg": 70,
+    "camera_vfov_deg": 55,
+    "side_overlap": 0.6,
+    "forward_overlap": 0.7,
+    "cruise_speed_ms": 5.0,
+    "max_area_side_m": 500
   }
 }

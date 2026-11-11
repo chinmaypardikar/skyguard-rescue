@@ -1,0 +1,189 @@
+{
+  "data_source": "SIMULATED",
+  "waypoints": [
+    {
+      "id": 0,
+      "type": "HOME",
+      "x": 0.0,
+      "y": 0.0,
+      "line": null
+    },
+    {
+      "id": 1,
+      "type": "SURVEY",
+      "x": 0.0,
+      "y": 8.4,
+      "line": 0
+    },
+    {
+      "id": 2,
+      "type": "SURVEY",
+      "x": 122.8,
+      "y": 8.4,
+      "line": 0
+    },
+    {
+      "id": 3,
+      "type": "SURVEY",
+      "x": 128.4,
+      "y": 25.200000000000003,
+      "line": 1
+    },
+    {
+      "id": 4,
+      "type": "SURVEY",
+      "x": 0.0,
+      "y": 25.200000000000003,
+      "line": 1
+    },
+    {
+      "id": 5,
+      "type": "SURVEY",
+      "x": 0.0,
+      "y": 42.0,
+      "line": 2
+    },
+    {
+      "id": 6,
+      "type": "SURVEY",
+      "x": 134.0,
+      "y": 42.0,
+      "line": 2
+    },
+    {
+      "id": 7,
+      "type": "SURVEY",
+      "x": 139.6,
+      "y": 58.8,
+      "line": 3
+    },
+    {
+      "id": 8,
+      "type": "SURVEY",
+      "x": 0.0,
+      "y": 58.8,
+      "line": 3
+    },
+    {
+      "id": 9,
+      "type": "SURVEY",
+      "x": 0.0,
+      "y": 75.6,
+      "line": 4
+    },
+    {
+      "id": 10,
+      "type": "SURVEY",
+      "x": 112.70000000000002,
+      "y": 75.6,
+      "line": 4
+    },
+    {
+      "id": 11,
+      "type": "SURVEY",
+      "x": 83.30000000000001,
+      "y": 92.39999999999999,
+      "line": 5
+    },
+    {
+      "id": 12,
+      "type": "SURVEY",
+      "x": 43.39999999999997,
+      "y": 92.39999999999999,
+      "line": 5
+    },
+    {
+      "id": 13,
+      "type": "RETURN",
+      "x": 0.0,
+      "y": 0.0,
+      "line": null
+    }
+  ],
+  "summary": {
+    "legs": [
+      {
+        "from_id": 0,
+        "to_id": 1,
+        "length_m": 8.4,
+        "heading_deg": 0.0
+      },
+      {
+        "from_id": 1,
+        "to_id": 2,
+        "length_m": 122.8,
+        "heading_deg": 90.0
+      },
+      {
+        "from_id": 2,
+        "to_id": 3,
+        "length_m": 17.70875489694293,
+        "heading_deg": 18.434948822922035
+      },
+      {
+        "from_id": 3,
+        "to_id": 4,
+        "length_m": 128.4,
+        "heading_deg": 270.0
+      },
+      {
+        "from_id": 4,
+        "to_id": 5,
+        "length_m": 16.799999999999997,
+        "heading_deg": 0.0
+      },
+      {
+        "from_id": 5,
+        "to_id": 6,
+        "length_m": 134.0,
+        "heading_deg": 90.0
+      },
+      {
+        "from_id": 6,
+        "to_id": 7,
+        "length_m": 17.70875489694292,
+        "heading_deg": 18.434948822922
+      },
+      {
+        "from_id": 7,
+        "to_id": 8,
+        "length_m": 139.6,
+        "heading_deg": 270.0
+      },
+      {
+        "from_id": 8,
+        "to_id": 9,
+        "length_m": 16.799999999999997,
+        "heading_deg": 0.0
+      },
+      {
+        "from_id": 9,
+        "to_id": 10,
+        "length_m": 112.70000000000002,
+        "heading_deg": 90.0
+      },
+      {
+        "from_id": 10,
+        "to_id": 11,
+        "length_m": 33.86148254285391,
+        "heading_deg": 299.7448812969422
+      },
+      {
+        "from_id": 11,
+        "to_id": 12,
+        "length_m": 39.90000000000004,
+        "heading_deg": 270.0
+      },
+      {
+        "from_id": 12,
+        "to_id": 13,
+        "length_m": 102.08486665515117,
+        "heading_deg": 205.15930191603164
+      }
+    ],
+    "legs_count": 13,
+    "total_distance_m": 890.763858991891,
+    "survey_distance_m": 677.4000000000001,
+    "transit_distance_m": 213.36385899189088
+  }
+}
