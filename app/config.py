@@ -1,0 +1,53 @@
+"""Loads and checks the project settings from config/settings.json."""
+
+from pathlib import Path
+
+from app.day3_files import load_json
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CONFIG_PATH = PROJECT_ROOT / "config" / "settings.json"
+
+# Every section and value that must exist in the settings file.
+REQUIRED_SETTINGS = {
+    "battery": [
+        "return_home_threshold_percent",
+        "warning_threshold_percent",
+        "reserve_percent",
+    ],
+    "wind": ["limit_ms"],
+}
+
+
+def load_settings(path=CONFIG_PATH):
+    """Load the settings file and refuse it if anything is missing or inconsistent."""
+    settings = load_json(path)
+
+    for section, keys in REQUIRED_SETTINGS.items():
+        if section not in settings:
+            raise ValueError(f"Settings file is missing the section '{section}'")
+        for key in keys:
+            if key not in settings[section]:
+                raise ValueError(f"Settings section '{section}' is missing '{key}'")
+
+    battery = settings["battery"]
+    if battery["return_home_threshold_percent"] >= battery["warning_threshold_percent"]:
+        raise ValueError("Return-home threshold must be lower than the warning threshold")
+    if settings["wind"]["limit_ms"] <= 0:
+        raise ValueError("Wind limit must be greater than zero")
+
+    return settings
+
+
+if __name__ == "__main__":
+    from app.day3_wind_stats import summarise_wind
+
+    settings = load_settings()
+    print("Loaded settings (ASSUMED values, not measured):")
+    print(f"  Return-home threshold: {settings['battery']['return_home_threshold_percent']}%")
+    print(f"  Warning threshold    : {settings['battery']['warning_threshold_percent']}%")
+    print(f"  Reserve              : {settings['battery']['reserve_percent']}%")
+    print(f"  Wind limit           : {settings['wind']['limit_ms']} m/s")
+
+    simulated_wind = [3.2, 4.1, 5.0, 6.8, 7.5, 9.1, 8.4, 5.9]
+    result = summarise_wind(simulated_wind, wind_limit=settings["wind"]["limit_ms"])
+    print(f"Hours above limit (simulated wind): {result['above_limit']} of {result['count']}")

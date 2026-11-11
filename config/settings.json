@@ -1,0 +1,11 @@
+{
+  "_note": "ASSUMED learning values, not measured drone data. Replace after real testing.",
+  "battery": {
+    "return_home_threshold_percent": 30,
+    "warning_threshold_percent": 50,
+    "reserve_percent": 10
+  },
+  "wind": {
+    "limit_ms": 8.0
+  }
+}
