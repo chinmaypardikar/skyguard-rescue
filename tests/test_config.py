@@ -13,7 +13,7 @@ def valid_settings():
             "warning_threshold_percent": 50,
             "reserve_percent": 10,
         },
-        "wind": {"limit_ms": 8.0},
+        "wind": {"limit_ms": 8.0, "forecast_error_fraction": 0.25, "forecast_error_min_ms": 1.0},
         "mission": {
             "altitude_m": 30,
             "camera_hfov_deg": 70,

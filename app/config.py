@@ -14,7 +14,7 @@ REQUIRED_SETTINGS = {
         "warning_threshold_percent",
         "reserve_percent",
     ],
-    "wind": ["limit_ms"],
+    "wind": ["limit_ms", "forecast_error_fraction", "forecast_error_min_ms"],
     "mission": [
         "altitude_m",
         "camera_hfov_deg",
