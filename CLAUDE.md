@@ -1,29 +1,66 @@
 # CLAUDE.md - SKYGUARD RESCUE project memory
 
 ## Project
-Python research prototype: weather/wind, energy prediction, camera perception,
-risk assessment, recovery decision engine, Streamlit dashboard.
-Decisions: CONTINUE, REROUTE, RETURN HOME, ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN.
+Master's project: AI-based predictive risk assessment and recovery decision support for a
+self-built quadcopter. The software ADVISES. It never controls motors and never replaces the
+flight controller. The pilot's radio override and the flight controller's failsafes always stay.
+
+Product idea: the operator draws an inspection area (any land shape) and a safe landing point,
+reads a pre-flight feasibility report (energy, wind, success %), presses take-off, and the drone
+flies the inspection and returns to the safe landing point.
+
+Decisions the engine will make: CONTINUE MISSION, REROUTE, RETURN HOME,
+CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 
 ## Rules
-- The AI only advises. It never controls motors or bypasses safety constraints.
-- Mandatory safety rules override any favourable risk score.
+- Mandatory safety rules override any favourable score or average.
 - Never connect to or arm a real drone without explicit permission.
-- Label simulated data clearly. Never present simulated results as real measurements.
-- Use pathlib for paths. Keep configuration separate from code. Write tests.
+- Label simulated data SIMULATED, assumptions ASSUMED, forecasts as forecasts. Never present
+  simulated results as real measurements.
+- Validate inputs, handle failures with clear messages, write tests, use pathlib,
+  keep settings in config/settings.json (no hard-coded limits in code).
 - User is a beginner: explain in simple English, one step at a time, wait for confirmation.
+- Explain any command that modifies or deletes files before running it.
 
-## Setup
-- Mac: Apple Silicon, Python 3.12.12 from Homebrew, virtual environment in .venv
-- Do not use the conda base Python (3.14) for this project.
+## Setup (macOS, Apple Silicon)
+- Python 3.12.12 from Homebrew. Do NOT use the Anaconda base Python (3.14).
+- Every new Terminal:
+    cd ~/Projects/SKYGUARD_RESCUE
+    source .venv/bin/activate
+- Run tests: python -m pytest
+- Run a module: python -m package.module   (for example python -m mission_planning.planner)
+
+## Conventions
+- Local coordinates in metres: origin (0, 0) = home / safe landing point, x = east, y = north.
+- Heading = direction the drone flies TO (compass degrees, 0 = north, 90 = east).
+- Wind direction = direction the wind comes FROM.
+- Headwind > 0 = wind against the drone, < 0 = tailwind.
+- Times from the forecast are local time of the site. Download times are UTC.
+
+## Module map
+- app/            config loader, Day 2-3 learning code (decision toys, wind statistics, JSON helpers)
+- mission_planning/  area, polygon (area, point-in-polygon), survey (camera spacing),
+                  waypoints (lawnmower route), planner (plan_mission)
+- weather/        open_meteo (download and parse), wind (height, headwind/crosswind),
+                  flight_window (forecast hours, planning wind with margin), service (live/saved/age)
+- config/settings.json  all ASSUMED limits and mission settings
+- data/           saved forecast and sample route/plan (SIMULATED example land)
+- tests/          automated tests (no internet needed)
+
+## Known limitations
+- Survey lines run east-west only. Concave (for example U-shaped) land is refused.
+- Survey lines end exactly on the boundary (no safety margin yet).
+- Route starts at the lowest survey line, not the one nearest home.
+- Wind at flight height is a straight-line blend of 10 m and 80 m values.
+- Gusts are forecast only at 10 m, so they probably underestimate gusts at flight height.
+- One wind value for the whole area; direction is taken from the strongest hour.
+- Forecast-error margin, wind limit, camera field of view, cruise speed are ASSUMED.
+- The location in config is an example, not the real flying site.
 
 ## Progress
-- Week 1 Day 1: environment checked, .venv created, folder structure created, Git started.
-- Week 1 Day 1 complete: venv, folder structure, Git, requirements.txt, first pytest passing.
-- Week 1 Day 2 complete: variables, functions, dictionaries, fixed-threshold baseline, first status-based decision with reasons, 11 tests passing.
-- Week 1 Day 3 complete: lists and loops (wind statistics), JSON files with pathlib, config/settings.json with validation, 21 tests passing.
-- Week 1 Day 4 complete: mission planner (polygon tools, camera line spacing, lawnmower waypoints, plan_mission(), mission settings in config), 59 tests passing.
-- Week 2 Step A complete: Open-Meteo download, checked hourly parser, offline-saved forecast, 66 tests passing.
-- Week 2 Step B complete: wind at flight height (vector blend of 10 m and 80 m), headwind/crosswind per route leg, offline demo from saved forecast, 81 tests passing.
-- Week 2 Step C complete: flight window from forecast hours, worst-hour planning wind with ASSUMED forecast-error margin, wind-limit flags, 93 tests passing.
-- Week 2 Step D complete: get_forecast() with live download, saved fallback, data-age check and location check, weather settings in config, 104 tests passing.
+- Week 1 (done): environment, project structure, Git, Python basics, config file, mission planner.
+- Week 2 (done): Open-Meteo download, wind at flight height, headwind/crosswind per leg,
+  flight window and planning wind with margin, live/saved forecast with age check. 104 tests.
+- Week 3 (next): battery and energy prediction (physics baseline with assumed drone values).
+- Later: perception (OpenCV), risk assessment, recovery decision engine, Monte Carlo comparison
+  (fixed threshold vs energy-only vs multi-factor), Streamlit dashboard, documentation.
