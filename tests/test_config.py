@@ -14,6 +14,7 @@ def valid_settings():
             "reserve_percent": 10,
         },
         "wind": {"limit_ms": 8.0, "forecast_error_fraction": 0.25, "forecast_error_min_ms": 1.0},
+        "weather": {"latitude": 52.52, "longitude": 13.41, "max_forecast_age_hours": 3},
         "mission": {
             "altitude_m": 30,
             "camera_hfov_deg": 70,

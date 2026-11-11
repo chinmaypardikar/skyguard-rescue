@@ -15,6 +15,7 @@ REQUIRED_SETTINGS = {
         "reserve_percent",
     ],
     "wind": ["limit_ms", "forecast_error_fraction", "forecast_error_min_ms"],
+    "weather": ["latitude", "longitude", "max_forecast_age_hours"],
     "mission": [
         "altitude_m",
         "camera_hfov_deg",

@@ -26,3 +26,4 @@ Decisions: CONTINUE, REROUTE, RETURN HOME, ALTERNATIVE RECOVERY LOCATION, REQUES
 - Week 2 Step A complete: Open-Meteo download, checked hourly parser, offline-saved forecast, 66 tests passing.
 - Week 2 Step B complete: wind at flight height (vector blend of 10 m and 80 m), headwind/crosswind per route leg, offline demo from saved forecast, 81 tests passing.
 - Week 2 Step C complete: flight window from forecast hours, worst-hour planning wind with ASSUMED forecast-error margin, wind-limit flags, 93 tests passing.
+- Week 2 Step D complete: get_forecast() with live download, saved fallback, data-age check and location check, weather settings in config, 104 tests passing.
