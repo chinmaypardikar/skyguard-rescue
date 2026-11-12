@@ -17,7 +17,8 @@
     "drag_area_m2": 0.04,
     "climb_rate_ms": 2.0,
     "descent_rate_ms": 1.5,
-    "max_airspeed_ms": 15.0
+    "max_airspeed_ms": 15.0,
+    "energy_model_error_fraction": 0.3
   },
   "wind": {
     "limit_ms": 8.0,

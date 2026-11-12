@@ -67,3 +67,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - Week 3 Step A complete: battery energy (Wh), usable energy with ASSUMED health factor, reserve, energy from V x I x t and from flight logs (trapezoid rule), battery settings in config, 119 tests passing.
 - Week 3 Step B complete: hover power from momentum theory with ASSUMED drone values and efficiency, air density from temperature, calibration from a real hover measurement, 134 tests passing.
 - Week 3 Step C complete: energy per mission phase (takeoff, outbound, inspection, return, landing) with wind-dependent air speed and drag, flyable check, ASSUMED drone values, 148 tests passing.
+- Week 3 Step D complete: remaining battery, reserve, ASSUMED 30% model error, verdict FEASIBLE/MARGINAL/NOT FEASIBLE with reasons, first end-to-end chain (land, route, saved forecast, planning wind, energy), 159 tests passing.
