@@ -3,7 +3,11 @@
   "battery": {
     "return_home_threshold_percent": 30,
     "warning_threshold_percent": 50,
-    "reserve_percent": 10
+    "reserve_percent": 10,
+    "capacity_mah": 5000,
+    "cells": 4,
+    "nominal_cell_voltage_v": 3.7,
+    "health_factor": 0.9
   },
   "wind": {
     "limit_ms": 8.0,

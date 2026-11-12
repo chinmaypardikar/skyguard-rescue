@@ -64,3 +64,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - Week 3 (next): battery and energy prediction (physics baseline with assumed drone values).
 - Later: perception (OpenCV), risk assessment, recovery decision engine, Monte Carlo comparison
   (fixed threshold vs energy-only vs multi-factor), Streamlit dashboard, documentation.
+- Week 3 Step A complete: battery energy (Wh), usable energy with ASSUMED health factor, reserve, energy from V x I x t and from flight logs (trapezoid rule), battery settings in config, 119 tests passing.
