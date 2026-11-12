@@ -9,6 +9,12 @@
     "nominal_cell_voltage_v": 3.7,
     "health_factor": 0.9
   },
+  "drone": {
+    "mass_kg": 1.4,
+    "rotors": 4,
+    "prop_diameter_m": 0.254,
+    "hover_efficiency": 0.45
+  },
   "wind": {
     "limit_ms": 8.0,
     "forecast_error_fraction": 0.25,

@@ -65,3 +65,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - Later: perception (OpenCV), risk assessment, recovery decision engine, Monte Carlo comparison
   (fixed threshold vs energy-only vs multi-factor), Streamlit dashboard, documentation.
 - Week 3 Step A complete: battery energy (Wh), usable energy with ASSUMED health factor, reserve, energy from V x I x t and from flight logs (trapezoid rule), battery settings in config, 119 tests passing.
+- Week 3 Step B complete: hover power from momentum theory with ASSUMED drone values and efficiency, air density from temperature, calibration from a real hover measurement, 134 tests passing.

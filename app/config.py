@@ -20,6 +20,7 @@ REQUIRED_SETTINGS = {
     ],
     "wind": ["limit_ms", "forecast_error_fraction", "forecast_error_min_ms"],
     "weather": ["latitude", "longitude", "max_forecast_age_hours"],
+    "drone": ["mass_kg", "rotors", "prop_diameter_m", "hover_efficiency"],
     "mission": [
         "altitude_m",
         "camera_hfov_deg",
