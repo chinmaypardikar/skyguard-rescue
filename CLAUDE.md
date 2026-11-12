@@ -66,3 +66,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   (fixed threshold vs energy-only vs multi-factor), Streamlit dashboard, documentation.
 - Week 3 Step A complete: battery energy (Wh), usable energy with ASSUMED health factor, reserve, energy from V x I x t and from flight logs (trapezoid rule), battery settings in config, 119 tests passing.
 - Week 3 Step B complete: hover power from momentum theory with ASSUMED drone values and efficiency, air density from temperature, calibration from a real hover measurement, 134 tests passing.
+- Week 3 Step C complete: energy per mission phase (takeoff, outbound, inspection, return, landing) with wind-dependent air speed and drag, flyable check, ASSUMED drone values, 148 tests passing.
