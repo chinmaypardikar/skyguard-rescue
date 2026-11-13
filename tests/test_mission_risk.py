@@ -1,4 +1,4 @@
-"""Tests for the Week 5 mission risk aggregation (energy + wind)."""
+"""Tests for the Week 5 mission risk aggregation (energy + wind + perception)."""
 from risk_assessment.mission_risk import assess_mission_risk
 
 
@@ -37,3 +37,26 @@ def test_both_factors_critical_lists_both_as_driving_factors():
     result = assess_mission_risk({"verdict": "NOT FEASIBLE"}, strong_wind(), risk_settings())
     assert result["overall_risk"] == "CRITICAL"
     assert sorted(result["driving_factors"]) == ["energy", "wind"]
+
+
+def test_perception_factor_is_left_out_when_not_given():
+    result = assess_mission_risk({"verdict": "FEASIBLE"}, calm_wind(), risk_settings())
+    assert "perception" not in result["factor_levels"]
+
+
+def test_clear_perception_does_not_raise_an_otherwise_low_risk():
+    result = assess_mission_risk(
+        {"verdict": "FEASIBLE"}, calm_wind(), risk_settings(),
+        perception_result={"decision": "CONTINUE_DESCENT"},
+    )
+    assert result["overall_risk"] == "LOW"
+    assert "perception" in result["factor_levels"]
+
+
+def test_abort_landing_perception_makes_the_overall_risk_critical():
+    result = assess_mission_risk(
+        {"verdict": "FEASIBLE"}, calm_wind(), risk_settings(),
+        perception_result={"decision": "ABORT_LANDING"},
+    )
+    assert result["overall_risk"] == "CRITICAL"
+    assert result["driving_factors"] == ["perception"]

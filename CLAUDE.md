@@ -101,3 +101,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - GitHub: https://github.com/chinmaypardikar/skyguard-rescue (private).
 - Week 5 Step A complete: risk_assessment package, combine_risk_levels() (worst-case-across-factors, mandatory-safety rule), energy_risk_level() translating the Week 3 feasibility verdict, assess_mission_risk() tying them together, 222 tests passing.
 - Week 5 Step B complete: wind risk factor from planning_wind() (mandatory CRITICAL on limit violation, otherwise fraction-of-limit thresholds), new risk_assessment settings section (wind_medium_fraction, wind_high_fraction), assess_mission_risk() now combines energy+wind, 230 tests passing.
+- Week 5 Step C complete: perception risk factor from the Week 4 descent-monitor decision, OPTIONAL in assess_mission_risk() since it's only known once a landing is under way, 237 tests passing.
