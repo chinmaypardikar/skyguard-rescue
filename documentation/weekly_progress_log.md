@@ -30,3 +30,19 @@ Computer vision and environmental perception (OpenCV), four steps:
 208 tests. All test images SYNTHETIC (made by code). A first real aerial photo exposed that the
 smoothness/hazard thresholds are tuned to synthetic images only and need real-photo retuning -
 deferred to Week 8 as a proper evaluation exercise rather than ad-hoc guessing.
+
+## Week 5
+AI risk assessment, four steps:
+- Step A: risk_assessment package, combine_risk_levels() (single-worst-factor rule, never an
+  average), energy_risk_level() translating the Week 3 feasibility verdict.
+- Step B: wind_risk_level() from the Week 2 planning-wind result - mandatory CRITICAL if the
+  planning wind or gust already exceeds the configured limit, otherwise a fraction-of-limit
+  threshold (new risk_assessment settings: wind_medium_fraction, wind_high_fraction).
+- Step C: perception_risk_level() from the Week 4 descent-monitor decision. OPTIONAL in
+  assess_mission_risk(), since it is only known once a landing is actually under way.
+- Step D: SIMULATED GPS/navigation, communication-link, and sensor-uncertainty quality factors
+  (0-100 scores, all OPTIONAL, all clearly labelled SIMULATED - there is no real telemetry yet).
+assess_mission_risk() ties every factor together with the mandatory worst-case rule and reports
+which factor(s) are "driving" the overall risk, for the explanation the dashboard will need.
+247 tests. All telemetry values and risk thresholds are SIMULATED/ASSUMED; none are real
+measurements.

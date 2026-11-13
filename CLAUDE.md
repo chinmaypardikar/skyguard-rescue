@@ -38,6 +38,8 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - Wind direction = direction the wind comes FROM. Headwind > 0 = against the drone.
 - Forecast hours are local time of the site. Download times are UTC.
 - Energy in Wh, power in W, speeds in m/s, heights in m.
+- Risk levels, low to high severity: LOW, MEDIUM, HIGH, CRITICAL. Overall risk is always the
+  SINGLE WORST factor among whatever is being combined, never an average (mandatory safety rule).
 
 ## Module map
 - app/                 config loader, Day 2-3 learning code (decision toys, wind statistics, JSON helpers)
@@ -50,7 +52,11 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
                        photos), landing_areas (ground resolution, smooth-area mask, candidate search),
                        hazard_check (hazard detection, candidate-vs-hazard distance/status),
                        landing_monitor (re-check across a descent, worst-case decision)
-- config/settings.json sections: battery, drone, wind, weather, perception, mission (all ASSUMED values)
+- risk_assessment/     risk_levels (combine_risk_levels, worst-case rule), energy_risk, wind_risk,
+                       perception_risk (optional), telemetry_risk (SIMULATED GPS/comms/sensors,
+                       optional), mission_risk (assess_mission_risk, ties all factors together)
+- config/settings.json sections: battery, drone, wind, weather, perception, mission,
+                       risk_assessment (all ASSUMED values)
 - data/                saved forecast, sample route and plan (SIMULATED example land), images/real/
                        (gitignored, for real test photos)
 - tests/               automated tests (no internet needed)
@@ -77,12 +83,21 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - The Step D descent monitor's synthetic test sequence is a simplified model: it does not simulate
   real camera zoom as altitude decreases, only a hazard becoming less faint/blended across frames.
   It tests the monitoring DECISION LOGIC correctly; it is not a physically exact optical simulation.
+- GPS/navigation quality, communication link status, and sensor uncertainty (Week 5 Step D) have
+  NO real telemetry behind them yet - they are SIMULATED 0-100 scores, and the risk thresholds
+  that turn them into LOW/MEDIUM/HIGH/CRITICAL are ASSUMED placeholders. These must be replaced
+  with real telemetry readings and recalibrated thresholds once the drone and its sensors exist.
+- The risk-level thresholds in general (wind_medium_fraction, wind_high_fraction,
+  telemetry_critical_below, etc.) are rule-based ASSUMED cut-offs, not derived from data. The
+  Week 6/research plan to compare fixed-threshold vs energy-only vs multi-factor decisions is
+  partly about testing whether these cut-offs are reasonable.
 
 ## Open decisions
 - Project name (SKYGUARD is a very common name; paper title should say "decision support",
   not "autonomous"). Real drone parts not chosen yet. Real flying site coordinates.
 - Single-window installer is a Week 8 stretch goal.
 - Real-photo threshold tuning for perception: deferred to Week 8 testing/evaluation.
+- Real GPS/communication/sensor telemetry integration: deferred until hardware exists.
 
 ## Progress
 - Week 1 (done): environment, project structure, Git, Python basics, config file, mission planner.
@@ -93,13 +108,14 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   Step B: candidate landing-area search (smoothness + colour). Step C: hazard detection (contrast +
   fill-ratio) and candidate-vs-hazard distance/status. Step D: descent monitor, worst-case-across-
   frames decision (CONTINUE_DESCENT / HOLD_AND_REASSESS / ABORT_LANDING). 208 tests.
-- Week 5 (next): AI risk assessment, combining energy feasibility + wind + perception verdict.
-- Later: recovery decision engine, Monte Carlo comparison (fixed threshold vs energy-only vs
-  multi-factor), Streamlit dashboard, documentation, optional installer.
+- Week 5 (done): AI risk assessment. Step A: combine_risk_levels() (worst-case rule) + energy
+  factor. Step B: wind factor (mandatory CRITICAL on limit violation, else fraction-of-limit).
+  Step C: perception factor (optional, landing only). Step D: SIMULATED GPS/comms/sensor factors
+  (optional, 0-100 quality scores). assess_mission_risk() combines all of them. 247 tests.
+- Week 6 (next): recovery decision engine (CONTINUE MISSION / REROUTE / RETURN HOME / CONSIDER
+  ALTERNATIVE RECOVERY LOCATION / REQUEST HUMAN INTERVENTION), driven by the Week 5 risk level.
+- Later: Monte Carlo comparison (fixed threshold vs energy-only vs multi-factor), Streamlit
+  dashboard, documentation, optional installer.
 
 ## Repo
 - GitHub: https://github.com/chinmaypardikar/skyguard-rescue (private).
-- Week 5 Step A complete: risk_assessment package, combine_risk_levels() (worst-case-across-factors, mandatory-safety rule), energy_risk_level() translating the Week 3 feasibility verdict, assess_mission_risk() tying them together, 222 tests passing.
-- Week 5 Step B complete: wind risk factor from planning_wind() (mandatory CRITICAL on limit violation, otherwise fraction-of-limit thresholds), new risk_assessment settings section (wind_medium_fraction, wind_high_fraction), assess_mission_risk() now combines energy+wind, 230 tests passing.
-- Week 5 Step C complete: perception risk factor from the Week 4 descent-monitor decision, OPTIONAL in assess_mission_risk() since it's only known once a landing is under way, 237 tests passing.
-- Week 5 Step D complete: SIMULATED telemetry risk factors (GPS, comms, sensors - 0-100 quality scores, all optional, all clearly labeled SIMULATED since no real drone/telemetry exists yet). assess_mission_risk() now combines energy+wind+optional perception+optional telemetry. Week 5 (risk assessment) complete: Steps A-D. 247 tests passing.
