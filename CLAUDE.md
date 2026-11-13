@@ -77,3 +77,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - Later: risk assessment, recovery decision engine, Monte Carlo comparison (fixed threshold vs
   energy-only vs multi-factor), Streamlit dashboard, documentation, optional installer.
 - Week 4 Step A complete: OpenCV installed, image loading, resize, image quality gates (brightness) and warnings (contrast, detail), synthetic test scene, perception settings ASSUMED, 176 tests passing.
+- Week 4 Step B complete: ground resolution from altitude/FOV, smooth-area mask (texture+edges+brightness+water-colour), candidate search via distance transform, 189 tests passing. Note: this step alone can't tell a solid object from flat ground - that's what Step C is for.
