@@ -20,7 +20,7 @@ REQUIRED_SETTINGS = {
     ],
     "wind": ["limit_ms", "forecast_error_fraction", "forecast_error_min_ms"],
     "weather": ["latitude", "longitude", "max_forecast_age_hours"],
-    "perception": ["analysis_width_px", "min_brightness", "max_brightness", "min_contrast", "min_detail", "landing_zone_diameter_m", "smooth_texture_max", "dark_pixel_below", "bright_pixel_above", "water_blue_margin", "max_candidates"],
+    "perception": ["analysis_width_px", "min_brightness", "max_brightness", "min_contrast", "min_detail", "landing_zone_diameter_m", "smooth_texture_max", "dark_pixel_below", "bright_pixel_above", "water_blue_margin", "max_candidates", "hazard_contrast_threshold", "min_hazard_size_m", "hazard_safety_margin_m", "hazard_fill_ratio_min"],
     "drone": ["mass_kg", "rotors", "prop_diameter_m", "hover_efficiency", "drag_area_m2", "climb_rate_ms", "descent_rate_ms", "max_airspeed_ms", "energy_model_error_fraction"],
     "mission": [
         "altitude_m",

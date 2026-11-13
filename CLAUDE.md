@@ -78,3 +78,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   energy-only vs multi-factor), Streamlit dashboard, documentation, optional installer.
 - Week 4 Step A complete: OpenCV installed, image loading, resize, image quality gates (brightness) and warnings (contrast, detail), synthetic test scene, perception settings ASSUMED, 176 tests passing.
 - Week 4 Step B complete: ground resolution from altitude/FOV, smooth-area mask (texture+edges+brightness+water-colour), candidate search via distance transform, 189 tests passing. Note: this step alone can't tell a solid object from flat ground - that's what Step C is for.
+- Week 4 Step C complete: hazard detection via local-vs-wide contrast, connected-component blob extraction, fill-ratio filter to reject boundary outlines, distance check against required (not achieved) landing radius, CLEAR/HAZARD_NEARBY/HAZARD_OVERLAP verdict, 201 tests passing.

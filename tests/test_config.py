@@ -19,7 +19,7 @@ def valid_settings():
         },
         "wind": {"limit_ms": 8.0, "forecast_error_fraction": 0.25, "forecast_error_min_ms": 1.0},
         "weather": {"latitude": 52.52, "longitude": 13.41, "max_forecast_age_hours": 3},
-        "perception": {"analysis_width_px": 640, "min_brightness": 50, "max_brightness": 200, "min_contrast": 15, "min_detail": 60, "landing_zone_diameter_m": 3.0, "smooth_texture_max": 6.0, "dark_pixel_below": 40, "bright_pixel_above": 235, "water_blue_margin": 15, "max_candidates": 3},
+        "perception": {"analysis_width_px": 640, "min_brightness": 50, "max_brightness": 200, "min_contrast": 15, "min_detail": 60, "landing_zone_diameter_m": 3.0, "smooth_texture_max": 6.0, "dark_pixel_below": 40, "bright_pixel_above": 235, "water_blue_margin": 15, "max_candidates": 3, "hazard_contrast_threshold": 25, "min_hazard_size_m": 0.8, "hazard_safety_margin_m": 1.0, "hazard_fill_ratio_min": 0.5},
         "drone": {"mass_kg": 1.4, "rotors": 4, "prop_diameter_m": 0.254, "hover_efficiency": 0.45, "drag_area_m2": 0.04, "climb_rate_ms": 2.0, "descent_rate_ms": 1.5, "max_airspeed_ms": 15.0, "energy_model_error_fraction": 0.3},
         "mission": {
             "altitude_m": 30,

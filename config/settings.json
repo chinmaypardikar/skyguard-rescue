@@ -41,7 +41,11 @@
     "dark_pixel_below": 40,
     "bright_pixel_above": 235,
     "water_blue_margin": 15,
-    "max_candidates": 3
+    "max_candidates": 3,
+    "hazard_contrast_threshold": 25,
+    "min_hazard_size_m": 0.8,
+    "hazard_safety_margin_m": 1.0,
+    "hazard_fill_ratio_min": 0.5
   },
   "mission": {
     "altitude_m": 30,
