@@ -76,3 +76,4 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - Week 4 (next): computer vision and environmental perception (OpenCV).
 - Later: risk assessment, recovery decision engine, Monte Carlo comparison (fixed threshold vs
   energy-only vs multi-factor), Streamlit dashboard, documentation, optional installer.
+- Week 4 Step A complete: OpenCV installed, image loading, resize, image quality gates (brightness) and warnings (contrast, detail), synthetic test scene, perception settings ASSUMED, 176 tests passing.

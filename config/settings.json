@@ -30,6 +30,13 @@
     "longitude": 13.41,
     "max_forecast_age_hours": 3
   },
+  "perception": {
+    "analysis_width_px": 640,
+    "min_brightness": 50,
+    "max_brightness": 200,
+    "min_contrast": 15,
+    "min_detail": 60
+  },
   "mission": {
     "altitude_m": 30,
     "camera_hfov_deg": 70,
