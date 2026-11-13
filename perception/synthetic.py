@@ -103,3 +103,48 @@ def make_landing_scene(width=640, height=480, seed=1):
         "small_patch_box": small_patch_box,
         "pond_box": pond_box,
     }
+
+
+def make_descent_sequence(target_xy, altitudes_m=(30, 20, 10), opacities=(0.0, 0.25, 0.6),
+                           offset_m=0.9, real_size_m=0.6, seed=1):
+    """A SYNTHETIC sequence of descent frames for testing the landing monitor
+    (Step D). Each frame reuses the same landing scene, with one small dark
+    object placed a fixed real-world distance (offset_m) from target_xy.
+
+    The object's "opacity" (how dark/contrasty it looks against the ground)
+    increases across the frames, simulating something that is too faint or
+    too few pixels to be resolved reliably from higher up, but becomes
+    clearly detectable once the drone is closer. This is a deliberate,
+    labelled SIMPLIFICATION, not a real camera-zoom simulation: the
+    background scene itself does not actually zoom in with altitude here.
+
+    Returns a list of {"altitude_m": float, "image": ndarray}, one per
+    altitude/opacity pair given (both tuples must be the same length).
+    """
+    from perception.landing_areas import ground_resolution_m_per_px
+
+    if len(altitudes_m) != len(opacities):
+        raise ValueError("altitudes_m and opacities must be the same length")
+
+    base = make_landing_scene(seed=seed)["image"]
+    tx, ty = target_xy
+    frames = []
+
+    for altitude_m, opacity in zip(altitudes_m, opacities):
+        m_per_px = ground_resolution_m_per_px(altitude_m, camera_hfov_deg=70.0, image_width_px=base.shape[1])
+        half_px = max(1, int(round((real_size_m / 2.0) / m_per_px)))
+        offset_px = int(round(offset_m / m_per_px))
+
+        cx, cy = tx + offset_px, ty
+        image = base.copy().astype(np.float32)
+        x0, y0 = max(0, cx - half_px), max(0, cy - half_px)
+        x1, y1 = min(image.shape[1], cx + half_px), min(image.shape[0], cy + half_px)
+
+        dark = np.array([20.0, 20.0, 20.0])
+        region = image[y0:y1, x0:x1]
+        image[y0:y1, x0:x1] = region * (1 - opacity) + dark * opacity
+        image = np.clip(image, 0, 255).astype(np.uint8)
+
+        frames.append({"altitude_m": altitude_m, "image": image})
+
+    return frames
