@@ -1,9 +1,12 @@
-"""Tests for the Week 5 mission risk aggregation (energy + wind + perception)."""
+"""Tests for the Week 5 mission risk aggregation (all factors, Step D complete)."""
 from risk_assessment.mission_risk import assess_mission_risk
 
 
 def risk_settings():
-    return {"wind_medium_fraction": 0.5, "wind_high_fraction": 0.8}
+    return {
+        "wind_medium_fraction": 0.5, "wind_high_fraction": 0.8,
+        "telemetry_critical_below": 50, "telemetry_high_below": 70, "telemetry_medium_below": 90,
+    }
 
 
 def calm_wind():
@@ -60,3 +63,28 @@ def test_abort_landing_perception_makes_the_overall_risk_critical():
     )
     assert result["overall_risk"] == "CRITICAL"
     assert result["driving_factors"] == ["perception"]
+
+
+def test_telemetry_factors_are_left_out_when_not_given():
+    result = assess_mission_risk({"verdict": "FEASIBLE"}, calm_wind(), risk_settings())
+    assert "gps" not in result["factor_levels"]
+    assert "comms" not in result["factor_levels"]
+    assert "sensors" not in result["factor_levels"]
+
+
+def test_good_telemetry_keeps_the_overall_risk_low():
+    result = assess_mission_risk(
+        {"verdict": "FEASIBLE"}, calm_wind(), risk_settings(),
+        gps_quality_percent=95, comms_quality_percent=95, sensor_quality_percent=95,
+    )
+    assert result["overall_risk"] == "LOW"
+    assert set(result["factor_levels"]) == {"energy", "wind", "gps", "comms", "sensors"}
+
+
+def test_weak_comms_alone_drives_a_critical_overall_risk():
+    result = assess_mission_risk(
+        {"verdict": "FEASIBLE"}, calm_wind(), risk_settings(),
+        gps_quality_percent=95, comms_quality_percent=20, sensor_quality_percent=95,
+    )
+    assert result["overall_risk"] == "CRITICAL"
+    assert result["driving_factors"] == ["comms"]

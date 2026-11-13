@@ -30,7 +30,7 @@ def valid_settings():
             "cruise_speed_ms": 5.0,
             "max_area_side_m": 500,
         },
-        "risk_assessment": {"wind_medium_fraction": 0.5, "wind_high_fraction": 0.8},
+        "risk_assessment": {"wind_medium_fraction": 0.5, "wind_high_fraction": 0.8, "telemetry_critical_below": 50, "telemetry_high_below": 70, "telemetry_medium_below": 90},
     }
 
 
