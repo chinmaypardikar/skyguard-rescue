@@ -46,8 +46,13 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
                        flight_window (forecast hours, planning wind), service (live/saved/age check)
 - energy_prediction/   battery (Wh, usable, reserve, logs), hover (momentum theory, calibration),
                        mission_energy (per phase with wind), feasibility (verdict)
-- config/settings.json sections: battery, drone, wind, weather, mission (all ASSUMED values)
-- data/                saved forecast, sample route and plan (SIMULATED example land)
+- perception/          image_basics (load, quality gates), synthetic (SYNTHETIC test scenes, not real
+                       photos), landing_areas (ground resolution, smooth-area mask, candidate search),
+                       hazard_check (hazard detection, candidate-vs-hazard distance/status),
+                       landing_monitor (re-check across a descent, worst-case decision)
+- config/settings.json sections: battery, drone, wind, weather, perception, mission (all ASSUMED values)
+- data/                saved forecast, sample route and plan (SIMULATED example land), images/real/
+                       (gitignored, for real test photos)
 - tests/               automated tests (no internet needed)
 
 ## Known limitations
@@ -62,21 +67,35 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   efficiency, drag area, climb/descent rates are ASSUMED placeholders.
 - The location in config is an example, not the real flying site.
 - No machine-learning model yet: needs real flight data.
+- Perception (Steps A-D) only works on a single RGB camera: it can tell flat-looking, evenly-lit,
+  non-water ground apart from ground with a distinct object on it, but it CANNOT measure real
+  depth or slope. A flat painted shape and a real raised object can look identical.
+- Perception thresholds (smooth_texture_max, hazard_contrast_threshold, min_hazard_size_m, etc.)
+  are tuned against clean SYNTHETIC test images only. A first real test photo (an aerial cemetery
+  photo) returned 0% smooth ground, because real grass/lighting texture is far noisier than the
+  synthetic scene. These need a dedicated real-photo tuning pass, planned for Week 8.
+- The Step D descent monitor's synthetic test sequence is a simplified model: it does not simulate
+  real camera zoom as altitude decreases, only a hazard becoming less faint/blended across frames.
+  It tests the monitoring DECISION LOGIC correctly; it is not a physically exact optical simulation.
 
 ## Open decisions
 - Project name (SKYGUARD is a very common name; paper title should say "decision support",
   not "autonomous"). Real drone parts not chosen yet. Real flying site coordinates.
 - Single-window installer is a Week 8 stretch goal.
+- Real-photo threshold tuning for perception: deferred to Week 8 testing/evaluation.
 
 ## Progress
 - Week 1 (done): environment, project structure, Git, Python basics, config file, mission planner.
 - Week 2 (done): Open-Meteo forecast, wind at flight height, headwind/crosswind per leg, flight window,
   planning wind with margin, live/saved forecast with age check.
 - Week 3 (done): battery, hover power, energy per mission phase with wind, feasibility verdict. 159 tests.
-- Week 4 (next): computer vision and environmental perception (OpenCV).
-- Later: risk assessment, recovery decision engine, Monte Carlo comparison (fixed threshold vs
-  energy-only vs multi-factor), Streamlit dashboard, documentation, optional installer.
-- Week 4 Step A complete: OpenCV installed, image loading, resize, image quality gates (brightness) and warnings (contrast, detail), synthetic test scene, perception settings ASSUMED, 176 tests passing.
-- Week 4 Step B complete: ground resolution from altitude/FOV, smooth-area mask (texture+edges+brightness+water-colour), candidate search via distance transform, 189 tests passing. Note: this step alone can't tell a solid object from flat ground - that's what Step C is for.
-- Week 4 Step C complete: hazard detection via local-vs-wide contrast, connected-component blob extraction, fill-ratio filter to reject boundary outlines, distance check against required (not achieved) landing radius, CLEAR/HAZARD_NEARBY/HAZARD_OVERLAP verdict, 201 tests passing.
-- Week 4 Step D complete: descent monitor re-runs candidate+hazard check per frame across a synthetic descent, worst-case-across-frames decision rule (never averaged, never just the last frame), CONTINUE_DESCENT/HOLD_AND_REASSESS/ABORT_LANDING, 208 tests passing. Week 4 (perception) now complete: Steps A-D.
+- Week 4 (done): computer vision and environmental perception (OpenCV). Step A: image quality gates.
+  Step B: candidate landing-area search (smoothness + colour). Step C: hazard detection (contrast +
+  fill-ratio) and candidate-vs-hazard distance/status. Step D: descent monitor, worst-case-across-
+  frames decision (CONTINUE_DESCENT / HOLD_AND_REASSESS / ABORT_LANDING). 208 tests.
+- Week 5 (next): AI risk assessment, combining energy feasibility + wind + perception verdict.
+- Later: recovery decision engine, Monte Carlo comparison (fixed threshold vs energy-only vs
+  multi-factor), Streamlit dashboard, documentation, optional installer.
+
+## Repo
+- GitHub: https://github.com/chinmaypardikar/skyguard-rescue (private).
