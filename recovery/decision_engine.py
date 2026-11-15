@@ -1,5 +1,5 @@
 """
-Week 6 Step A/B/C: recovery decision engine.
+Week 6 Step A/B/C/D: recovery decision engine.
 
 Step A (basic_recovery_decision): the simplest possible mapping from
 overall mission risk to a baseline recommendation.
@@ -15,6 +15,13 @@ against actual landing-candidate safety data
 candidate is CLEAR - or that data simply isn't available - it is not
 safe to confidently recommend an alternative location, so the decision
 escalates further to REQUEST_HUMAN_INTERVENTION.
+
+Step D: adds a single "explanation" field to the result - the baseline
+reason plus any escalation notes, joined into one human-readable
+sentence - so a pilot or dashboard can display why the decision was
+made without having to piece "reason" and "notes" together themselves.
+REROUTE and CONTINUE_MISSION decisions pass through unchanged, since
+there is no further data (yet) to sanity-check them against.
 
 This module gives ADVICE ONLY. It never issues flight-control commands
 and must never override the flight controller or the human pilot.
@@ -135,6 +142,8 @@ def recovery_decision(mission_risk_result, energy_result, candidate_safety_resul
                 "alternative recovery location."
             )
 
+    explanation = " ".join([baseline["reason"]] + notes)
+
     return {
         "decision": decision,
         "overall_risk": baseline["overall_risk"],
@@ -142,6 +151,7 @@ def recovery_decision(mission_risk_result, energy_result, candidate_safety_resul
         "energy_verdict": energy_result.get("verdict"),
         "reason": baseline["reason"],
         "notes": notes,
+        "explanation": explanation,
     }
 
 
@@ -174,4 +184,4 @@ if __name__ == "__main__":
     ]
     for label, mission_risk_result, energy_result, candidates in demo_cases:
         result = recovery_decision(mission_risk_result, energy_result, candidates)
-        print(f"{label}\n  -> decision={result['decision']}\n  notes={result['notes']}\n")
+        print(f"{label}\n  -> decision={result['decision']}\n  explanation={result['explanation']}\n")

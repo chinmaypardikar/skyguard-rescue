@@ -158,3 +158,30 @@ def test_candidate_data_irrelevant_when_decision_not_alternative_location():
     )
     assert result["decision"] == "RETURN_HOME"
     assert result["notes"] == []
+
+
+def test_explanation_is_reason_alone_when_no_notes():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "FEASIBLE"},
+    )
+    assert result["explanation"] == result["reason"]
+
+
+def test_explanation_combines_reason_and_notes():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "NOT FEASIBLE"},
+        [{"status": "CLEAR"}],
+    )
+    assert result["reason"] in result["explanation"]
+    for note in result["notes"]:
+        assert note in result["explanation"]
+
+
+def test_explanation_present_for_low_risk_continue_mission():
+    result = recovery_decision(
+        {"overall_risk": "LOW", "driving_factors": []},
+        {"verdict": "FEASIBLE"},
+    )
+    assert result["explanation"] == "Overall mission risk is LOW; baseline policy recommends CONTINUE_MISSION."
