@@ -1,17 +1,20 @@
 """
-Week 6 Step A/B: recovery decision engine.
+Week 6 Step A/B/C: recovery decision engine.
 
 Step A (basic_recovery_decision): the simplest possible mapping from
 overall mission risk to a baseline recommendation.
 
-Step B (recovery_decision): takes the Step A baseline and checks it
-against the energy feasibility verdict (from
-energy_prediction.feasibility.assess_energy()) before confirming a
-RETURN_HOME recommendation. There is no live, mid-flight "distance from
-current position to home" check yet - that needs real telemetry, which
-is still SIMULATED for this project. This step works with whatever
-energy feasibility assessment is available (currently a pre-flight
-assessment of the whole mission, including the return leg).
+Step B: checks a RETURN_HOME recommendation against the energy
+feasibility verdict (energy_prediction.feasibility.assess_energy()).
+If energy is NOT FEASIBLE, escalates to
+CONSIDER_ALTERNATIVE_RECOVERY_LOCATION.
+
+Step C: checks a CONSIDER_ALTERNATIVE_RECOVERY_LOCATION recommendation
+against actual landing-candidate safety data
+(perception.hazard_check.assess_candidate_safety() results). If no
+candidate is CLEAR - or that data simply isn't available - it is not
+safe to confidently recommend an alternative location, so the decision
+escalates further to REQUEST_HUMAN_INTERVENTION.
 
 This module gives ADVICE ONLY. It never issues flight-control commands
 and must never override the flight controller or the human pilot.
@@ -33,15 +36,6 @@ def basic_recovery_decision(mission_risk_result):
         risk_assessment.mission_risk.assess_mission_risk(), which must
         contain "overall_risk" (one of LOW/MEDIUM/HIGH/CRITICAL) and
         "driving_factors" (list of factor names causing that risk).
-
-    Returns a dict:
-        {
-            "decision": one of CONTINUE_MISSION / REROUTE / RETURN_HOME /
-                        REQUEST_HUMAN_INTERVENTION,
-            "overall_risk": the risk level this was based on,
-            "driving_factors": passed through unchanged, for explainability,
-            "reason": a short human-readable explanation string,
-        }
 
     Raises ValueError if overall_risk is missing or not a recognised level.
     """
@@ -66,29 +60,38 @@ def basic_recovery_decision(mission_risk_result):
     }
 
 
-def recovery_decision(mission_risk_result, energy_result):
+def has_safe_alternative_location(candidate_safety_results):
     """
-    Step B: start from the Step A baseline decision, then sanity-check a
-    RETURN_HOME recommendation against the energy feasibility verdict.
+    True if at least one landing candidate's safety assessment has
+    status "CLEAR".
 
-    energy_result: the dict returned by
-        energy_prediction.feasibility.assess_energy(), which contains a
-        "verdict" field: "FEASIBLE" / "MARGINAL" / "NOT FEASIBLE".
+    candidate_safety_results: a list of dicts, each as returned by
+        perception.hazard_check.assess_candidate_safety() (each has a
+        "status" field: CLEAR / HAZARD_NEARBY / HAZARD_OVERLAP).
+    """
+    return any(c.get("status") == "CLEAR" for c in candidate_safety_results)
 
-    If the baseline decision is RETURN_HOME but the energy verdict is
-    "NOT FEASIBLE", returning home may not be achievable, so the decision
-    is escalated to CONSIDER_ALTERNATIVE_RECOVERY_LOCATION instead of
-    blindly trusting the risk-level mapping. If the verdict is "MARGINAL",
-    RETURN_HOME is kept, but a note flags the thin energy margin.
+
+def recovery_decision(mission_risk_result, energy_result, candidate_safety_results=None):
+    """
+    Step A + B + C combined: baseline decision, then energy-feasibility
+    check on RETURN_HOME, then landing-candidate-safety check on
+    CONSIDER_ALTERNATIVE_RECOVERY_LOCATION.
+
+    candidate_safety_results: optional list of dicts from
+        perception.hazard_check.assess_candidate_safety(), one per
+        landing candidate. Pass None if this data has not been
+        gathered (e.g. no camera frame checked yet) - this is treated
+        as "cannot confirm a safe alternative", not as "there is one".
 
     Returns a dict:
         {
             "decision": the (possibly escalated) decision,
             "overall_risk": passed through from the baseline,
             "driving_factors": passed through from the baseline,
-            "energy_verdict": the verdict this check was based on,
+            "energy_verdict": the verdict Step B was based on,
             "reason": the baseline's reason string,
-            "notes": list of extra explanation strings added by this check,
+            "notes": list of extra explanation strings added by Step B/C,
         }
     """
     baseline = basic_recovery_decision(mission_risk_result)
@@ -111,6 +114,27 @@ def recovery_decision(mission_risk_result, energy_result):
                 "is MARGINAL - the reserve margin is thin."
             )
 
+    if decision == "CONSIDER_ALTERNATIVE_RECOVERY_LOCATION":
+        if candidate_safety_results is None:
+            decision = "REQUEST_HUMAN_INTERVENTION"
+            notes.append(
+                "No landing-candidate safety data was provided, so a safe "
+                "alternative recovery location cannot be confirmed. "
+                "Escalating to REQUEST_HUMAN_INTERVENTION."
+            )
+        elif not has_safe_alternative_location(candidate_safety_results):
+            decision = "REQUEST_HUMAN_INTERVENTION"
+            notes.append(
+                "No CLEAR landing candidate was found among the checked "
+                "locations, so a safe alternative recovery location cannot "
+                "be confirmed. Escalating to REQUEST_HUMAN_INTERVENTION."
+            )
+        else:
+            notes.append(
+                "At least one CLEAR landing candidate is available as an "
+                "alternative recovery location."
+            )
+
     return {
         "decision": decision,
         "overall_risk": baseline["overall_risk"],
@@ -123,11 +147,31 @@ def recovery_decision(mission_risk_result, energy_result):
 
 if __name__ == "__main__":
     demo_cases = [
-        ("HIGH risk, FEASIBLE energy", {"overall_risk": "HIGH", "driving_factors": ["energy"]}, {"verdict": "FEASIBLE"}),
-        ("HIGH risk, MARGINAL energy", {"overall_risk": "HIGH", "driving_factors": ["wind"]}, {"verdict": "MARGINAL"}),
-        ("HIGH risk, NOT FEASIBLE energy", {"overall_risk": "HIGH", "driving_factors": ["energy", "wind"]}, {"verdict": "NOT FEASIBLE"}),
-        ("LOW risk, FEASIBLE energy", {"overall_risk": "LOW", "driving_factors": []}, {"verdict": "FEASIBLE"}),
+        (
+            "HIGH risk, NOT FEASIBLE energy, one CLEAR candidate",
+            {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+            {"verdict": "NOT FEASIBLE"},
+            [{"status": "HAZARD_NEARBY"}, {"status": "CLEAR"}],
+        ),
+        (
+            "HIGH risk, NOT FEASIBLE energy, no CLEAR candidate",
+            {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+            {"verdict": "NOT FEASIBLE"},
+            [{"status": "HAZARD_NEARBY"}, {"status": "HAZARD_OVERLAP"}],
+        ),
+        (
+            "HIGH risk, NOT FEASIBLE energy, no candidate data at all",
+            {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+            {"verdict": "NOT FEASIBLE"},
+            None,
+        ),
+        (
+            "HIGH risk, FEASIBLE energy (candidate data irrelevant)",
+            {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+            {"verdict": "FEASIBLE"},
+            None,
+        ),
     ]
-    for label, mission_risk_result, energy_result in demo_cases:
-        result = recovery_decision(mission_risk_result, energy_result)
-        print(f"{label:<32} -> decision={result['decision']:<32} notes={result['notes']}")
+    for label, mission_risk_result, energy_result, candidates in demo_cases:
+        result = recovery_decision(mission_risk_result, energy_result, candidates)
+        print(f"{label}\n  -> decision={result['decision']}\n  notes={result['notes']}\n")

@@ -1,6 +1,10 @@
 import pytest
 
-from recovery.decision_engine import basic_recovery_decision, recovery_decision
+from recovery.decision_engine import (
+    basic_recovery_decision,
+    has_safe_alternative_location,
+    recovery_decision,
+)
 
 
 def test_low_risk_continues_mission():
@@ -75,16 +79,6 @@ def test_return_home_confirmed_with_note_when_energy_marginal():
     assert "MARGINAL" in result["notes"][0]
 
 
-def test_return_home_escalates_when_energy_not_feasible():
-    result = recovery_decision(
-        {"overall_risk": "HIGH", "driving_factors": ["energy", "wind"]},
-        {"verdict": "NOT FEASIBLE"},
-    )
-    assert result["decision"] == "CONSIDER_ALTERNATIVE_RECOVERY_LOCATION"
-    assert len(result["notes"]) == 1
-    assert "NOT FEASIBLE" in result["notes"][0]
-
-
 def test_non_return_home_decision_unaffected_by_energy_verdict():
     result = recovery_decision(
         {"overall_risk": "LOW", "driving_factors": []},
@@ -109,3 +103,58 @@ def test_driving_factors_and_risk_passed_through_from_baseline():
     )
     assert result["overall_risk"] == "CRITICAL"
     assert result["driving_factors"] == ["perception"]
+
+
+def test_has_safe_alternative_location_true_when_one_clear():
+    candidates = [{"status": "HAZARD_NEARBY"}, {"status": "CLEAR"}]
+    assert has_safe_alternative_location(candidates) is True
+
+
+def test_has_safe_alternative_location_false_when_none_clear():
+    candidates = [{"status": "HAZARD_NEARBY"}, {"status": "HAZARD_OVERLAP"}]
+    assert has_safe_alternative_location(candidates) is False
+
+
+def test_has_safe_alternative_location_false_when_empty():
+    assert has_safe_alternative_location([]) is False
+
+
+def test_alternative_location_confirmed_when_clear_candidate_exists():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "NOT FEASIBLE"},
+        [{"status": "HAZARD_NEARBY"}, {"status": "CLEAR"}],
+    )
+    assert result["decision"] == "CONSIDER_ALTERNATIVE_RECOVERY_LOCATION"
+    assert len(result["notes"]) == 2
+    assert "CLEAR" in result["notes"][-1]
+
+
+def test_alternative_location_escalates_when_no_clear_candidate():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "NOT FEASIBLE"},
+        [{"status": "HAZARD_NEARBY"}, {"status": "HAZARD_OVERLAP"}],
+    )
+    assert result["decision"] == "REQUEST_HUMAN_INTERVENTION"
+    assert "No CLEAR landing candidate" in result["notes"][-1]
+
+
+def test_alternative_location_escalates_when_no_candidate_data_provided():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "NOT FEASIBLE"},
+        None,
+    )
+    assert result["decision"] == "REQUEST_HUMAN_INTERVENTION"
+    assert "No landing-candidate safety data" in result["notes"][-1]
+
+
+def test_candidate_data_irrelevant_when_decision_not_alternative_location():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "FEASIBLE"},
+        None,
+    )
+    assert result["decision"] == "RETURN_HOME"
+    assert result["notes"] == []
