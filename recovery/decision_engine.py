@@ -1,12 +1,17 @@
 """
-Week 6 Step A: baseline recovery decision.
+Week 6 Step A/B: recovery decision engine.
 
-This is the FIRST, simplest layer of the recovery decision engine.
-It only looks at the overall mission risk level (produced by
-risk_assessment.mission_risk.assess_mission_risk()) and maps it to a
-baseline recommendation. It does NOT yet check things like whether
-returning home is actually energy-feasible, or whether an alternative
-safe landing site exists - those checks are added in later steps.
+Step A (basic_recovery_decision): the simplest possible mapping from
+overall mission risk to a baseline recommendation.
+
+Step B (recovery_decision): takes the Step A baseline and checks it
+against the energy feasibility verdict (from
+energy_prediction.feasibility.assess_energy()) before confirming a
+RETURN_HOME recommendation. There is no live, mid-flight "distance from
+current position to home" check yet - that needs real telemetry, which
+is still SIMULATED for this project. This step works with whatever
+energy feasibility assessment is available (currently a pre-flight
+assessment of the whole mission, including the return leg).
 
 This module gives ADVICE ONLY. It never issues flight-control commands
 and must never override the flight controller or the human pilot.
@@ -61,16 +66,68 @@ def basic_recovery_decision(mission_risk_result):
     }
 
 
+def recovery_decision(mission_risk_result, energy_result):
+    """
+    Step B: start from the Step A baseline decision, then sanity-check a
+    RETURN_HOME recommendation against the energy feasibility verdict.
+
+    energy_result: the dict returned by
+        energy_prediction.feasibility.assess_energy(), which contains a
+        "verdict" field: "FEASIBLE" / "MARGINAL" / "NOT FEASIBLE".
+
+    If the baseline decision is RETURN_HOME but the energy verdict is
+    "NOT FEASIBLE", returning home may not be achievable, so the decision
+    is escalated to CONSIDER_ALTERNATIVE_RECOVERY_LOCATION instead of
+    blindly trusting the risk-level mapping. If the verdict is "MARGINAL",
+    RETURN_HOME is kept, but a note flags the thin energy margin.
+
+    Returns a dict:
+        {
+            "decision": the (possibly escalated) decision,
+            "overall_risk": passed through from the baseline,
+            "driving_factors": passed through from the baseline,
+            "energy_verdict": the verdict this check was based on,
+            "reason": the baseline's reason string,
+            "notes": list of extra explanation strings added by this check,
+        }
+    """
+    baseline = basic_recovery_decision(mission_risk_result)
+    decision = baseline["decision"]
+    notes = []
+
+    if decision == "RETURN_HOME":
+        verdict = energy_result.get("verdict")
+        if verdict == "NOT FEASIBLE":
+            decision = "CONSIDER_ALTERNATIVE_RECOVERY_LOCATION"
+            notes.append(
+                "Baseline recommended RETURN_HOME, but the energy "
+                "assessment verdict is NOT FEASIBLE, so returning home may "
+                "not be achievable. Recommending an alternative recovery "
+                "location instead."
+            )
+        elif verdict == "MARGINAL":
+            notes.append(
+                "RETURN_HOME confirmed, but the energy assessment verdict "
+                "is MARGINAL - the reserve margin is thin."
+            )
+
+    return {
+        "decision": decision,
+        "overall_risk": baseline["overall_risk"],
+        "driving_factors": baseline["driving_factors"],
+        "energy_verdict": energy_result.get("verdict"),
+        "reason": baseline["reason"],
+        "notes": notes,
+    }
+
+
 if __name__ == "__main__":
     demo_cases = [
-        {"overall_risk": "LOW", "driving_factors": []},
-        {"overall_risk": "MEDIUM", "driving_factors": ["wind"]},
-        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
-        {"overall_risk": "CRITICAL", "driving_factors": ["perception", "energy"]},
+        ("HIGH risk, FEASIBLE energy", {"overall_risk": "HIGH", "driving_factors": ["energy"]}, {"verdict": "FEASIBLE"}),
+        ("HIGH risk, MARGINAL energy", {"overall_risk": "HIGH", "driving_factors": ["wind"]}, {"verdict": "MARGINAL"}),
+        ("HIGH risk, NOT FEASIBLE energy", {"overall_risk": "HIGH", "driving_factors": ["energy", "wind"]}, {"verdict": "NOT FEASIBLE"}),
+        ("LOW risk, FEASIBLE energy", {"overall_risk": "LOW", "driving_factors": []}, {"verdict": "FEASIBLE"}),
     ]
-    for case in demo_cases:
-        result = basic_recovery_decision(case)
-        print(
-            f"risk={result['overall_risk']:<9} -> decision={result['decision']:<28} "
-            f"driving_factors={result['driving_factors']}"
-        )
+    for label, mission_risk_result, energy_result in demo_cases:
+        result = recovery_decision(mission_risk_result, energy_result)
+        print(f"{label:<32} -> decision={result['decision']:<32} notes={result['notes']}")

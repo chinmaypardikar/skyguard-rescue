@@ -1,6 +1,6 @@
 import pytest
 
-from recovery.decision_engine import basic_recovery_decision
+from recovery.decision_engine import basic_recovery_decision, recovery_decision
 
 
 def test_low_risk_continues_mission():
@@ -54,3 +54,58 @@ def test_unknown_risk_level_raises():
 def test_missing_driving_factors_defaults_to_empty_list():
     result = basic_recovery_decision({"overall_risk": "LOW"})
     assert result["driving_factors"] == []
+
+
+def test_return_home_confirmed_when_energy_feasible():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "FEASIBLE"},
+    )
+    assert result["decision"] == "RETURN_HOME"
+    assert result["notes"] == []
+
+
+def test_return_home_confirmed_with_note_when_energy_marginal():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["wind"]},
+        {"verdict": "MARGINAL"},
+    )
+    assert result["decision"] == "RETURN_HOME"
+    assert len(result["notes"]) == 1
+    assert "MARGINAL" in result["notes"][0]
+
+
+def test_return_home_escalates_when_energy_not_feasible():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy", "wind"]},
+        {"verdict": "NOT FEASIBLE"},
+    )
+    assert result["decision"] == "CONSIDER_ALTERNATIVE_RECOVERY_LOCATION"
+    assert len(result["notes"]) == 1
+    assert "NOT FEASIBLE" in result["notes"][0]
+
+
+def test_non_return_home_decision_unaffected_by_energy_verdict():
+    result = recovery_decision(
+        {"overall_risk": "LOW", "driving_factors": []},
+        {"verdict": "NOT FEASIBLE"},
+    )
+    assert result["decision"] == "CONTINUE_MISSION"
+    assert result["notes"] == []
+
+
+def test_energy_verdict_included_in_result():
+    result = recovery_decision(
+        {"overall_risk": "HIGH", "driving_factors": ["energy"]},
+        {"verdict": "FEASIBLE"},
+    )
+    assert result["energy_verdict"] == "FEASIBLE"
+
+
+def test_driving_factors_and_risk_passed_through_from_baseline():
+    result = recovery_decision(
+        {"overall_risk": "CRITICAL", "driving_factors": ["perception"]},
+        {"verdict": "FEASIBLE"},
+    )
+    assert result["overall_risk"] == "CRITICAL"
+    assert result["driving_factors"] == ["perception"]
