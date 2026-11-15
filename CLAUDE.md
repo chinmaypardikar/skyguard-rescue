@@ -55,6 +55,9 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 - risk_assessment/     risk_levels (combine_risk_levels, worst-case rule), energy_risk, wind_risk,
                        perception_risk (optional), telemetry_risk (SIMULATED GPS/comms/sensors,
                        optional), mission_risk (assess_mission_risk, ties all factors together)
+- recovery/            decision_engine (basic_recovery_decision risk->decision mapping, checks
+                       RETURN_HOME against energy feasibility and CONSIDER_ALTERNATIVE_RECOVERY_
+                       LOCATION against landing-candidate safety, human-readable explanation field)
 - config/settings.json sections: battery, drone, wind, weather, perception, mission,
                        risk_assessment (all ASSUMED values)
 - data/                saved forecast, sample route and plan (SIMULATED example land), images/real/
@@ -91,6 +94,10 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   telemetry_critical_below, etc.) are rule-based ASSUMED cut-offs, not derived from data. The
   Week 6/research plan to compare fixed-threshold vs energy-only vs multi-factor decisions is
   partly about testing whether these cut-offs are reasonable.
+- Week 6's RETURN_HOME energy check reuses the pre-flight assess_energy() verdict for the whole
+  mission (including the return leg), not a live recompute from the drone's current position and
+  remaining battery. A genuine live RTH feasibility check needs real telemetry, which does not
+  exist yet (see the telemetry limitations above).
 
 ## Open decisions
 - Project name (SKYGUARD is a very common name; paper title should say "decision support",
@@ -112,10 +119,15 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   factor. Step B: wind factor (mandatory CRITICAL on limit violation, else fraction-of-limit).
   Step C: perception factor (optional, landing only). Step D: SIMULATED GPS/comms/sensor factors
   (optional, 0-100 quality scores). assess_mission_risk() combines all of them. 247 tests.
-- Week 6 (next): recovery decision engine (CONTINUE MISSION / REROUTE / RETURN HOME / CONSIDER
-  ALTERNATIVE RECOVERY LOCATION / REQUEST HUMAN INTERVENTION), driven by the Week 5 risk level.
-- Later: Monte Carlo comparison (fixed threshold vs energy-only vs multi-factor), Streamlit
-  dashboard, documentation, optional installer.
+- Week 6 (done): recovery decision engine. Step A: basic_recovery_decision() maps overall risk
+  (LOW/MEDIUM/HIGH/CRITICAL) to CONTINUE_MISSION/REROUTE/RETURN_HOME/REQUEST_HUMAN_INTERVENTION.
+  Step B: RETURN_HOME is checked against the energy feasibility verdict; NOT FEASIBLE escalates to
+  CONSIDER_ALTERNATIVE_RECOVERY_LOCATION. Step C: that in turn is checked against landing-candidate
+  safety data; no CLEAR candidate (or no data) escalates to REQUEST_HUMAN_INTERVENTION. Step D:
+  a single human-readable explanation field is added for the pilot/dashboard. 272 tests.
+- Week 7 (next): Streamlit dashboard, wiring all modules together end-to-end.
+- Later: Monte Carlo comparison (fixed threshold vs energy-only vs multi-factor), documentation,
+  optional installer.
 
 ## Repo
 - GitHub: https://github.com/chinmaypardikar/skyguard-rescue (private).

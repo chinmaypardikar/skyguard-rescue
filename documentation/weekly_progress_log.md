@@ -46,3 +46,24 @@ assess_mission_risk() ties every factor together with the mandatory worst-case r
 which factor(s) are "driving" the overall risk, for the explanation the dashboard will need.
 247 tests. All telemetry values and risk thresholds are SIMULATED/ASSUMED; none are real
 measurements.
+
+## Week 6
+Recovery decision engine, four steps:
+- Step A: basic_recovery_decision() - simplest possible mapping from the Week 5 overall risk level
+  to a baseline recommendation (LOW -> CONTINUE_MISSION, MEDIUM -> REROUTE, HIGH -> RETURN_HOME,
+  CRITICAL -> REQUEST_HUMAN_INTERVENTION).
+- Step B: RETURN_HOME is checked against the energy feasibility verdict from
+  energy_prediction.feasibility.assess_energy(). If the verdict is NOT FEASIBLE, the decision
+  escalates to CONSIDER_ALTERNATIVE_RECOVERY_LOCATION instead of blindly trusting the risk-level
+  mapping.
+- Step C: CONSIDER_ALTERNATIVE_RECOVERY_LOCATION is in turn checked against real landing-candidate
+  safety data (perception.hazard_check.assess_candidate_safety() results). If no candidate is
+  CLEAR - or no safety data is available at all - the decision escalates further to
+  REQUEST_HUMAN_INTERVENTION, since it would not be safe to confidently recommend a location that
+  has not actually been confirmed safe.
+- Step D: a single human-readable "explanation" field is added to the result, combining the
+  baseline reason and any escalation notes into one sentence, for the pilot or the Week 7
+  dashboard to display.
+272 tests. As with Week 5, the energy check reuses the existing pre-flight feasibility verdict
+rather than a live, in-flight recompute from the drone's current position - a genuine live RTH
+check needs real telemetry, which does not exist yet.
