@@ -23,6 +23,7 @@ import streamlit as st
 from dashboard.area_select import render_area_selector
 from dashboard.data import (
     build_route_points,
+    check_area_size,
     get_demo_plan,
     get_site_home_latlon,
     run_demo_mission,
@@ -169,17 +170,22 @@ with tab_custom:
         st.success(f"Drew an area with {len(drawn_latlon)} corners.")
         if st.button("Run analysis for this area"):
             local_points = polygon_latlon_to_local(drawn_latlon, home_lat, home_lon)
-            plan = plan_mission(local_points)
-            area_lat, area_lon = polygon_centroid_latlon(drawn_latlon)
+            size_error = check_area_size(local_points)
 
-            custom_result = run_mission_for_area(
-                local_points, latitude=area_lat, longitude=area_lon, offline=False,
-            )
-            render_mission_result(custom_result)
-            st.divider()
+            if size_error:
+                st.error(size_error)
+            else:
+                plan = plan_mission(local_points)
+                area_lat, area_lon = polygon_centroid_latlon(drawn_latlon)
 
-            st.subheader("Mission map")
-            render_route_map(plan)
+                custom_result = run_mission_for_area(
+                    local_points, latitude=area_lat, longitude=area_lon, offline=False,
+                )
+                render_mission_result(custom_result)
+                st.divider()
+
+                st.subheader("Mission map")
+                render_route_map(plan)
 
 st.divider()
 st.caption("Real module output above. Weather/energy/risk/recovery results use real modules; see CLAUDE.md for known limitations.")

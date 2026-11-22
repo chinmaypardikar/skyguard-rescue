@@ -56,6 +56,22 @@ def polygon_latlon_to_local(points_latlon, home_lat_deg, home_lon_deg):
     ]
 
 
+def bounding_box_span_m(points_xy):
+    """
+    Return (width_m, height_m): the size of the smallest axis-aligned box
+    that contains all of these local-metre (x, y) points.
+
+    Used to sanity-check a drawn area's real-world size before planning a
+    mission for it - a shape drawn while zoomed far out on a map can look
+    small on screen but actually span many kilometres.
+    """
+    if not points_xy:
+        raise ValueError("Need at least one point to compute a bounding box")
+    xs = [p[0] for p in points_xy]
+    ys = [p[1] for p in points_xy]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
 def polygon_centroid_latlon(points_latlon):
     """
     Return a single representative (lat, lon) point for a drawn area: the

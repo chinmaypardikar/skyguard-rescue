@@ -3,6 +3,7 @@ import math
 import pytest
 
 from dashboard.geo import (
+    bounding_box_span_m,
     latlon_to_local_xy,
     local_xy_to_latlon,
     polygon_centroid_latlon,
@@ -86,3 +87,22 @@ def test_polygon_centroid_averages_distinct_points():
 def test_polygon_centroid_raises_on_empty_list():
     with pytest.raises(ValueError):
         polygon_centroid_latlon([])
+
+
+def test_bounding_box_span_of_a_simple_rectangle():
+    points = [(0, 0), (100, 0), (100, 50), (0, 50)]
+    width_m, height_m = bounding_box_span_m(points)
+    assert width_m == pytest.approx(100.0)
+    assert height_m == pytest.approx(50.0)
+
+
+def test_bounding_box_span_handles_negative_coordinates():
+    points = [(-50, -20), (50, 30)]
+    width_m, height_m = bounding_box_span_m(points)
+    assert width_m == pytest.approx(100.0)
+    assert height_m == pytest.approx(50.0)
+
+
+def test_bounding_box_span_raises_on_empty_list():
+    with pytest.raises(ValueError):
+        bounding_box_span_m([])

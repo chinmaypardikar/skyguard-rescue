@@ -19,6 +19,7 @@ from functools import partial
 from pathlib import Path
 
 from app.config import load_settings
+from dashboard.geo import bounding_box_span_m
 from energy_prediction.feasibility import assess_energy
 from mission_planning.planner import plan_mission
 from recovery.decision_engine import recovery_decision
@@ -122,6 +123,34 @@ def get_site_home_latlon(settings=None):
     return site["latitude"], site["longitude"]
 
 
+def check_area_size(land_corners, settings=None):
+    """
+    Check a drawn area's real-world size against settings['mission']
+    ['max_area_side_m'], BEFORE any mission planning or weather lookup is
+    attempted.
+
+    A shape drawn while zoomed far out on a map can look small on screen
+    but actually span many kilometres - trying to plan a survey mission
+    for that produces an unrealistic multi-day flight duration instead of
+    a sensible early error, which is what this check prevents.
+
+    Returns None if the area is within the allowed size, otherwise a
+    human-readable error message string.
+    """
+    if settings is None:
+        settings = load_settings()
+    max_side_m = settings["mission"]["max_area_side_m"]
+    width_m, height_m = bounding_box_span_m(land_corners)
+    longest_side_m = max(width_m, height_m)
+    if longest_side_m > max_side_m:
+        return (
+            f"This area is about {longest_side_m:.0f} m across, which is larger "
+            f"than the configured maximum single-mission size of {max_side_m:.0f} m. "
+            "Zoom in more on the map before drawing a smaller area."
+        )
+    return None
+
+
 def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=None, offline=True):
     """
     Run the full chain (mission plan -> weather forecast -> energy
@@ -145,6 +174,11 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
     """
     if settings is None:
         settings = load_settings()
+
+    size_error = check_area_size(land_corners, settings)
+    if size_error:
+        return {"error": size_error}
+
     site = settings["weather"]
     if latitude is None:
         latitude = site["latitude"]

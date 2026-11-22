@@ -144,3 +144,49 @@ def test_build_route_points_legs_connect_waypoint_coordinates():
     assert first_leg == {"x1": 0.0, "y1": 0.0, "x2": 10.0, "y2": 20.0}
     last_leg = result["legs"][-1]
     assert last_leg == {"x1": 100.0, "y1": 20.0, "x2": 0.0, "y2": 0.0}
+
+
+def test_get_site_home_latlon_reads_from_settings():
+    from dashboard.data import get_site_home_latlon
+    settings = {"weather": {"latitude": 52.52, "longitude": 13.405}}
+    lat, lon = get_site_home_latlon(settings)
+    assert lat == 52.52
+    assert lon == 13.405
+
+
+def test_run_mission_for_area_and_run_demo_mission_are_consistent():
+    # Both functions exist and run_demo_mission is just run_mission_for_area
+    # applied to DEMO_LAND - a smoke check that both are importable and
+    # DEMO_LAND is a sensible polygon (at least 3 points).
+    from dashboard.data import DEMO_LAND, run_demo_mission, run_mission_for_area
+    assert len(DEMO_LAND) >= 3
+    assert callable(run_mission_for_area)
+    assert callable(run_demo_mission)
+
+
+def _settings_with_max_side(max_area_side_m):
+    return {"mission": {"max_area_side_m": max_area_side_m}}
+
+
+def test_check_area_size_returns_none_for_a_small_area():
+    from dashboard.data import check_area_size
+    small_area = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    result = check_area_size(small_area, _settings_with_max_side(500))
+    assert result is None
+
+
+def test_check_area_size_returns_message_for_an_oversized_area():
+    from dashboard.data import check_area_size
+    huge_area = [(0, 0), (1_000_000, 0), (1_000_000, 1_000_000), (0, 1_000_000)]
+    result = check_area_size(huge_area, _settings_with_max_side(500))
+    assert result is not None
+    assert "500" in result
+    assert "1000000" in result.replace(",", "")
+
+
+def test_check_area_size_uses_the_longest_side():
+    from dashboard.data import check_area_size
+    # 600 m wide, 10 m tall - still too big because of the 600 m side.
+    long_thin_area = [(0, 0), (600, 0), (600, 10), (0, 10)]
+    result = check_area_size(long_thin_area, _settings_with_max_side(500))
+    assert result is not None
