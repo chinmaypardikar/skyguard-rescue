@@ -45,6 +45,8 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
     return {
         "forecast_source": forecast["source"],
         "forecast_age_hours": forecast["age_hours"],
+        "forecast_usable": forecast.get("usable_for_flight_decision", True),
+        "forecast_warnings": forecast.get("warnings", []),
         "take_off_time": start_text,
         "wind_speed_ms": wind_result["planning_speed_ms"],
         "wind_from_deg": wind_result["from_deg"],

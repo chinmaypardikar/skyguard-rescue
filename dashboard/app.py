@@ -1,9 +1,10 @@
 """
-Week 7 Step B: SKYGUARD RESCUE mission dashboard - wired to real modules.
+Week 7 Step C: SKYGUARD RESCUE mission dashboard - polish.
 
-Runs one example pre-flight mission (SIMULATED example land, offline
-saved weather forecast) through the real energy / risk / recovery
-chain, via dashboard.data.run_demo_mission(), and displays the results.
+Adds color-coded risk badges (so LOW/MEDIUM/HIGH/CRITICAL are visually
+obvious at a glance, not just text) and surfaces the weather forecast's
+own staleness check, so an old cached forecast is never shown as if it
+were a live, current reading.
 
 Run with:  streamlit run dashboard/app.py
 """
@@ -22,6 +23,20 @@ from dashboard.data import run_demo_mission
 
 st.set_page_config(page_title="SKYGUARD RESCUE Dashboard", layout="wide")
 
+
+def render_risk_badge(label, level):
+    """Show a risk level as a colored box: green/yellow/red by severity."""
+    text = f"{label}: **{level}**"
+    if level == "LOW":
+        st.success(text)
+    elif level == "MEDIUM":
+        st.warning(text)
+    elif level in ("HIGH", "CRITICAL"):
+        st.error(text)
+    else:
+        st.write(text)
+
+
 st.title("SKYGUARD RESCUE - Mission Dashboard")
 st.caption("Advice-only decision support. This software never controls the drone.")
 
@@ -39,6 +54,17 @@ else:
         f"{result['forecast_age_hours']:.1f} h old. Planned take-off: {result['take_off_time']}."
     )
 
+    if not result["forecast_usable"] or result["forecast_warnings"]:
+        warning_lines = result["forecast_warnings"] or [
+            f"Forecast is {result['forecast_age_hours']:.1f} hours old and may not be "
+            "current enough for a live flight decision."
+        ]
+        st.warning(
+            "STALE/FLAGGED WEATHER DATA - the numbers below use an old or flagged "
+            "forecast, not a live reading:\n\n"
+            + "\n".join(f"- {line}" for line in warning_lines)
+        )
+
     # --- Top row: key mission numbers ---
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Battery remaining (worst case)", f"{result['remaining_worst_case_percent']:.0f}%")
@@ -48,11 +74,15 @@ else:
 
     st.divider()
 
-    # --- Risk breakdown ---
+    # --- Risk breakdown, color-coded ---
     st.subheader("Risk breakdown")
-    risk_col1, risk_col2 = st.columns(2)
-    risk_col1.write(f"Energy risk: **{result['energy_risk_level']}**")
-    risk_col2.write(f"Wind risk: **{result['wind_risk_level']}**")
+    risk_col1, risk_col2, risk_col3 = st.columns(3)
+    with risk_col1:
+        render_risk_badge("Energy risk", result["energy_risk_level"])
+    with risk_col2:
+        render_risk_badge("Wind risk", result["wind_risk_level"])
+    with risk_col3:
+        render_risk_badge("Overall risk", result["overall_risk"])
     if result["driving_factors"]:
         st.write(f"Driving factor(s): **{', '.join(result['driving_factors'])}**")
 

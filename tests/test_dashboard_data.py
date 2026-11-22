@@ -2,7 +2,10 @@ from dashboard.data import build_dashboard_summary
 
 
 def _sample_inputs():
-    forecast = {"source": "saved", "age_hours": 2.5, "rows": []}
+    forecast = {
+        "source": "saved", "age_hours": 2.5, "rows": [],
+        "usable_for_flight_decision": True, "warnings": [],
+    }
     wind_result = {"planning_speed_ms": 6.2, "from_deg": 270.0}
     energy_result = {
         "verdict": "FEASIBLE",
@@ -25,12 +28,39 @@ def _sample_inputs():
 def test_build_dashboard_summary_includes_all_expected_keys():
     result = build_dashboard_summary(*_sample_inputs())
     expected_keys = {
-        "forecast_source", "forecast_age_hours", "take_off_time", "wind_speed_ms",
+        "forecast_source", "forecast_age_hours", "forecast_usable", "forecast_warnings",
+        "take_off_time", "wind_speed_ms",
         "wind_from_deg", "energy_verdict", "energy_reasons",
         "remaining_worst_case_percent", "energy_risk_level", "wind_risk_level",
         "overall_risk", "driving_factors", "decision", "explanation",
     }
     assert expected_keys.issubset(result.keys())
+
+
+def test_build_dashboard_summary_forecast_usable_and_warnings_passed_through():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["forecast_usable"] is True
+    assert result["forecast_warnings"] == []
+
+
+def test_build_dashboard_summary_stale_forecast_warning_passed_through():
+    forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text = _sample_inputs()
+    forecast = dict(forecast, usable_for_flight_decision=False, warnings=["Forecast is 260.6 h old."])
+    result = build_dashboard_summary(
+        forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+    )
+    assert result["forecast_usable"] is False
+    assert result["forecast_warnings"] == ["Forecast is 260.6 h old."]
+
+
+def test_build_dashboard_summary_defaults_when_forecast_lacks_usability_fields():
+    forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text = _sample_inputs()
+    forecast = {"source": forecast["source"], "age_hours": forecast["age_hours"], "rows": []}
+    result = build_dashboard_summary(
+        forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+    )
+    assert result["forecast_usable"] is True
+    assert result["forecast_warnings"] == []
 
 
 def test_build_dashboard_summary_wind_values():
