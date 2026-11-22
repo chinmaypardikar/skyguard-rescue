@@ -176,7 +176,38 @@ def get_weather_cache_path(is_custom_area):
     return Path(__file__).resolve().parent.parent / "data" / filename
 
 
-def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=None, offline=True):
+MAX_RELIABLE_FORECAST_DAYS = 3
+
+
+def check_planned_start_time(planned_start, now=None):
+    """
+    Check how far in the future a planned take-off time is, compared to
+    'now'. This does NOT block anything - it is just a heads-up. Weather
+    forecasts are known to get less accurate the further ahead they look,
+    and this project's own live fetch (LIVE_FORECAST_DAYS) only asks for a
+    few days of hourly data in the first place, so a time much further out
+    than that may not even have any forecast data to use yet.
+
+    Returns None if the planned time is soon enough to trust, otherwise a
+    human-readable warning message reminding the person to re-check closer
+    to the day and to always verify real conditions before flying.
+    """
+    if now is None:
+        now = datetime.now()
+    days_ahead = (planned_start - now).total_seconds() / 86400
+    if days_ahead > MAX_RELIABLE_FORECAST_DAYS:
+        return (
+            f"Your planned flight time is about {days_ahead:.1f} days away. "
+            f"Weather forecasts are only reliable up to about {MAX_RELIABLE_FORECAST_DAYS} days "
+            "ahead - this result may be inaccurate, or the analysis may fail if no forecast data "
+            "reaches that far yet. Always re-check the forecast again closer to your actual "
+            "flight day, and double-check real conditions before flying the UAV."
+        )
+    return None
+
+
+def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=None, offline=True,
+                          planned_start=None):
     """
     Run the full chain (mission plan -> weather forecast -> energy
     feasibility -> mission risk -> recovery decision) for an arbitrary
@@ -193,6 +224,11 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
     internet used. False tries a LIVE Open-Meteo fetch first, falling
     back to the saved forecast if the live fetch fails (see
     weather.service.get_forecast).
+
+    planned_start: a datetime for the operator's own chosen take-off time
+    (e.g. from a date/time picker). If not given, a take-off time is
+    auto-picked from the start of the fetched forecast instead (used by
+    the fixed demo mission, which has no "own" chosen time).
 
     Returns build_dashboard_summary()'s dict, or {"error": "..."} if no
     usable weather forecast could be obtained.
@@ -222,7 +258,10 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
 
         plan = plan_mission(land_corners)
 
-        start = datetime.fromisoformat(rows[10]["time"]) + timedelta(minutes=50)
+        if planned_start is not None:
+            start = planned_start
+        else:
+            start = datetime.fromisoformat(rows[10]["time"]) + timedelta(minutes=50)
         start_text = start.strftime("%Y-%m-%dT%H:%M")
         duration = plan["estimates"]["flight_time_min"] + 10  # ASSUMED +10 min buffer
         window = select_flight_window(rows, start_text, duration)

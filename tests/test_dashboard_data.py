@@ -239,3 +239,29 @@ def test_build_dashboard_summary_location_defaults_to_none():
     result = build_dashboard_summary(*_sample_inputs())
     assert result["forecast_latitude"] is None
     assert result["forecast_longitude"] is None
+
+
+def test_check_planned_start_time_returns_none_for_a_time_soon():
+    from datetime import datetime
+    from dashboard.data import check_planned_start_time
+    now = datetime(2026, 11, 22, 12, 0)
+    planned_start = datetime(2026, 11, 23, 9, 0)  # under 1 day away
+    assert check_planned_start_time(planned_start, now=now) is None
+
+
+def test_check_planned_start_time_warns_for_a_time_far_ahead():
+    from datetime import datetime
+    from dashboard.data import check_planned_start_time
+    now = datetime(2026, 11, 22, 12, 0)
+    planned_start = datetime(2026, 12, 1, 9, 0)  # well over 3 days away
+    result = check_planned_start_time(planned_start, now=now)
+    assert result is not None
+    assert "3 days" in result
+
+
+def test_check_planned_start_time_boundary_at_exactly_three_days_is_fine():
+    from datetime import datetime
+    from dashboard.data import check_planned_start_time
+    now = datetime(2026, 11, 22, 12, 0)
+    planned_start = datetime(2026, 11, 25, 12, 0)  # exactly 3 days away
+    assert check_planned_start_time(planned_start, now=now) is None
