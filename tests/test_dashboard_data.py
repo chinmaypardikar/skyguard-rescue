@@ -209,3 +209,19 @@ def test_get_weather_cache_path_demo_and_custom_are_different_files():
     demo_path = get_weather_cache_path(is_custom_area=False)
     custom_path = get_weather_cache_path(is_custom_area=True)
     assert demo_path != custom_path
+
+
+def test_build_dashboard_summary_includes_location_when_given():
+    forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text = _sample_inputs()
+    result = build_dashboard_summary(
+        forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+        latitude=51.4961, longitude=10.8089,
+    )
+    assert result["forecast_latitude"] == 51.4961
+    assert result["forecast_longitude"] == 10.8089
+
+
+def test_build_dashboard_summary_location_defaults_to_none():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["forecast_latitude"] is None
+    assert result["forecast_longitude"] is None

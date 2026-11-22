@@ -91,9 +91,14 @@ def render_mission_result(result):
         )
         return
 
+    location_text = ""
+    if result.get("forecast_latitude") is not None:
+        location_text = (
+            f" Location: {result['forecast_latitude']:.4f}, {result['forecast_longitude']:.4f}."
+        )
     st.caption(
-        f"Weather: {result['forecast_source']}, {result['forecast_age_hours']:.1f} h old. "
-        f"Planned take-off: {result['take_off_time']}."
+        f"Weather: {result['forecast_source']}, {result['forecast_age_hours']:.1f} h old."
+        f"{location_text} Planned take-off: {result['take_off_time']}."
     )
 
     if not result["forecast_usable"] or result["forecast_warnings"]:

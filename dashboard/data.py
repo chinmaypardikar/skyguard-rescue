@@ -81,7 +81,7 @@ def build_route_points(plan):
 
 
 def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_result,
-                            recovery_result, start_text):
+                            recovery_result, start_text, latitude=None, longitude=None):
     """
     Pure function: combine already-computed results into one dict the
     dashboard can display directly, with no further lookups needed.
@@ -92,6 +92,9 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
     mission_risk_result: result of risk_assessment.mission_risk.assess_mission_risk()
     recovery_result: result of recovery.decision_engine.recovery_decision()
     start_text: the planned take-off time, as a string
+    latitude/longitude: the real-world location this forecast was fetched
+        for, so the dashboard can show WHERE these numbers apply (optional -
+        None if not known).
     """
     factor_levels = mission_risk_result["factor_levels"]
 
@@ -100,6 +103,8 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
         "forecast_age_hours": forecast["age_hours"],
         "forecast_usable": forecast.get("usable_for_flight_decision", True),
         "forecast_warnings": forecast.get("warnings", []),
+        "forecast_latitude": latitude,
+        "forecast_longitude": longitude,
         "take_off_time": start_text,
         "wind_speed_ms": wind_result["planning_speed_ms"],
         "wind_from_deg": wind_result["from_deg"],
@@ -247,6 +252,7 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
 
     return build_dashboard_summary(
         forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+        latitude=latitude, longitude=longitude,
     )
 
 
