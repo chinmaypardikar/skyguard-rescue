@@ -148,8 +148,6 @@ def render_mission_result(result):
             + "\n".join(f"- {line}" for line in warning_lines)
         )
 
-    render_battery_status(result)
-
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Battery remaining (worst case)", f"{result['remaining_worst_case_percent']:.0f}%")
     wind_display = f"{result['wind_speed_ms']:.1f} m/s"
@@ -181,6 +179,7 @@ def render_mission_result(result):
     st.write(result["explanation"])
 
     with st.expander("Energy assessment reasons"):
+        render_battery_status(result)
         for reason in result["energy_reasons"]:
             st.write(f"- {reason}")
 
