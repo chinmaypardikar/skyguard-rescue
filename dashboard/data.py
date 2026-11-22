@@ -151,6 +151,25 @@ def check_area_size(land_corners, settings=None):
     return None
 
 
+DEMO_CACHE_FILENAME = "weather_latest.json"
+CUSTOM_AREA_CACHE_FILENAME = "weather_custom_area.json"
+
+
+def get_weather_cache_path(is_custom_area):
+    """
+    Return the Path to the saved-forecast cache file to use.
+
+    The fixed demo site and a custom drawn area each get their OWN cache
+    file, so a live fetch for one never overwrites the other's saved
+    forecast (weather.service.get_forecast saves to this path whenever a
+    live fetch succeeds) - without this, testing a custom area in a
+    different city/country would leave the demo mission's offline run
+    reading a forecast for the wrong location.
+    """
+    filename = CUSTOM_AREA_CACHE_FILENAME if is_custom_area else DEMO_CACHE_FILENAME
+    return Path(__file__).resolve().parent.parent / "data" / filename
+
+
 def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=None, offline=True):
     """
     Run the full chain (mission plan -> weather forecast -> energy
@@ -179,12 +198,14 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
     if size_error:
         return {"error": size_error}
 
+    is_custom_area = latitude is not None or longitude is not None
+
     site = settings["weather"]
     if latitude is None:
         latitude = site["latitude"]
     if longitude is None:
         longitude = site["longitude"]
-    cache = Path(__file__).resolve().parent.parent / "data" / "weather_latest.json"
+    cache = get_weather_cache_path(is_custom_area)
 
     try:
         forecast = get_forecast(

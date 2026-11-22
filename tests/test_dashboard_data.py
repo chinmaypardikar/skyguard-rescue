@@ -190,3 +190,22 @@ def test_check_area_size_uses_the_longest_side():
     long_thin_area = [(0, 0), (600, 0), (600, 10), (0, 10)]
     result = check_area_size(long_thin_area, _settings_with_max_side(500))
     assert result is not None
+
+
+def test_get_weather_cache_path_for_demo_site_ends_with_weather_latest():
+    from dashboard.data import get_weather_cache_path
+    path = get_weather_cache_path(is_custom_area=False)
+    assert path.name == "weather_latest.json"
+
+
+def test_get_weather_cache_path_for_custom_area_ends_with_custom_area_file():
+    from dashboard.data import get_weather_cache_path
+    path = get_weather_cache_path(is_custom_area=True)
+    assert path.name == "weather_custom_area.json"
+
+
+def test_get_weather_cache_path_demo_and_custom_are_different_files():
+    from dashboard.data import get_weather_cache_path
+    demo_path = get_weather_cache_path(is_custom_area=False)
+    custom_path = get_weather_cache_path(is_custom_area=True)
+    assert demo_path != custom_path
