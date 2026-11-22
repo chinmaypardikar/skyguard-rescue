@@ -26,8 +26,8 @@
     "forecast_error_min_ms": 1.0
   },
   "weather": {
-    "latitude": 52.52,
-    "longitude": 13.41,
+    "latitude": 51.4961,
+    "longitude": 10.8089,
     "max_forecast_age_hours": 3
   },
   "perception": {
