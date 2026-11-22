@@ -29,7 +29,7 @@ from dashboard.data import (
     run_demo_mission,
     run_mission_for_area,
 )
-from dashboard.geo import polygon_centroid_latlon, polygon_latlon_to_local
+from dashboard.geo import bounding_box_span_m, polygon_centroid_latlon, polygon_latlon_to_local
 from mission_planning.planner import plan_mission
 
 st.set_page_config(page_title="SKYGUARD RESCUE Dashboard", layout="wide")
@@ -167,14 +167,21 @@ with tab_custom:
     if not drawn_latlon:
         st.info("Draw a polygon or rectangle on the map above to select an inspection area.")
     else:
-        st.success(f"Drew an area with {len(drawn_latlon)} corners.")
-        if st.button("Run analysis for this area"):
-            local_points = polygon_latlon_to_local(drawn_latlon, home_lat, home_lon)
-            size_error = check_area_size(local_points)
+        local_points = polygon_latlon_to_local(drawn_latlon, home_lat, home_lon)
+        width_m, height_m = bounding_box_span_m(local_points)
+        size_error = check_area_size(local_points)
 
-            if size_error:
-                st.error(size_error)
-            else:
+        if size_error:
+            st.warning(
+                f"Drew an area with {len(drawn_latlon)} corners, about "
+                f"{width_m:.0f} m \u00d7 {height_m:.0f} m.\n\n{size_error}"
+            )
+        else:
+            st.success(
+                f"Drew an area with {len(drawn_latlon)} corners, about "
+                f"{width_m:.0f} m \u00d7 {height_m:.0f} m. Ready to run analysis."
+            )
+            if st.button("Run analysis for this area"):
                 plan = plan_mission(local_points)
                 area_lat, area_lon = polygon_centroid_latlon(drawn_latlon)
 
