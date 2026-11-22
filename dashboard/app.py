@@ -73,10 +73,13 @@ def render_battery_status(result):
         return
 
     style = BATTERY_BOX_STYLES.get(level, BATTERY_BOX_STYLES["YELLOW"])
-    if remaining_wh >= reserve_wh:
-        comparison = f"comfortably above the {reserve_wh:.1f} Wh safety reserve"
-    else:
-        comparison = f"BELOW the {reserve_wh:.1f} Wh safety reserve - not safe to continue as planned"
+    comparisons = {
+        "GREEN": f"comfortably above the {reserve_wh:.1f} Wh safety reserve",
+        "YELLOW": f"above the {reserve_wh:.1f} Wh safety reserve, but getting low - worth keeping an eye on",
+        "ORANGE": f"close to the {reserve_wh:.1f} Wh safety reserve - you should already be heading home at this level",
+        "RED": f"BELOW the {reserve_wh:.1f} Wh safety reserve - not safe to continue as planned",
+    }
+    comparison = comparisons.get(level, comparisons["YELLOW"])
     message = (
         f"Even in the worst-case energy estimate, you'd land with "
         f"<b>{result['remaining_worst_case_percent']:.0f}%</b> battery remaining "
