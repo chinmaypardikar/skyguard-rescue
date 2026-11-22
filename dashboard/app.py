@@ -1,11 +1,10 @@
 """
-Week 7 Step D: SKYGUARD RESCUE mission dashboard - route map.
+Week 7 Step E3: SKYGUARD RESCUE mission dashboard - draw your own area.
 
-Adds a 2D route map (home point, inspection area boundary, flight path)
-drawn from the real mission plan, using matplotlib. This map uses LOCAL
-coordinates in metres (origin = home point), not a real-world satellite
-map - a real-world map is a future extension once a real flying site is
-chosen (see CLAUDE.md open decisions).
+Adds an interactive map where the operator can draw their own inspection
+area (polygon or rectangle) on real-world map tiles, convert it to this
+project's local coordinate system, and run the full energy/risk/recovery
+chain against it - in addition to the fixed example demo mission.
 
 Run with:  streamlit run dashboard/app.py
 """
@@ -21,7 +20,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import matplotlib.pyplot as plt
 import streamlit as st
 
-from dashboard.data import build_route_points, get_demo_plan, run_demo_mission
+from dashboard.area_select import render_area_selector
+from dashboard.data import (
+    build_route_points,
+    get_demo_plan,
+    get_site_home_latlon,
+    run_demo_mission,
+    run_mission_for_area,
+)
+from dashboard.geo import polygon_centroid_latlon, polygon_latlon_to_local
+from mission_planning.planner import plan_mission
 
 st.set_page_config(page_title="SKYGUARD RESCUE Dashboard", layout="wide")
 
@@ -44,7 +52,7 @@ def render_route_map(plan):
     waypoints (colored by type) as a 2D local-coordinate map."""
     route = build_route_points(plan)
 
-    fig, ax = plt.subplots(figsize=(6, 6))
+    fig, ax = plt.subplots(figsize=(3.5, 3.5))
 
     land_x = [p[0] for p in route["land_boundary"]]
     land_y = [p[1] for p in route["land_boundary"]]
@@ -63,38 +71,28 @@ def render_route_map(plan):
 
     ax.set_xlabel("East (m)")
     ax.set_ylabel("North (m)")
-    ax.set_title("Mission route (local coordinates - SIMULATED example)")
+    ax.set_title("Mission route (local coordinates)")
     ax.legend(loc="best", fontsize=8)
     ax.set_aspect("equal")
     ax.grid(True, alpha=0.3)
 
-    st.pyplot(fig)
+    st.pyplot(fig, use_container_width=False)
 
 
-st.title("SKYGUARD RESCUE - Mission Dashboard")
-st.caption("Advice-only decision support. This software never controls the drone.")
+def render_mission_result(result):
+    """Show one mission's energy/risk/recovery results. Shared by both
+    the demo mission and a custom drawn-area mission."""
+    if "error" in result:
+        st.error(result["error"])
+        st.info(
+            "If this is a weather error, try running `python -m weather.service` "
+            "once to refresh the saved forecast, then reload this page."
+        )
+        return
 
-st.subheader("Mission map")
-st.caption(
-    "Local coordinates in metres (origin = home point). Not a real-world satellite "
-    "map yet - that needs a real flying site, see CLAUDE.md open decisions."
-)
-render_route_map(get_demo_plan())
-
-st.divider()
-
-result = run_demo_mission()
-
-if "error" in result:
-    st.error(result["error"])
-    st.info(
-        "If this is a weather error, try running `python -m weather.service` "
-        "once to refresh the saved forecast, then reload this page."
-    )
-else:
     st.caption(
-        f"SIMULATED example mission. Weather: {result['forecast_source']}, "
-        f"{result['forecast_age_hours']:.1f} h old. Planned take-off: {result['take_off_time']}."
+        f"Weather: {result['forecast_source']}, {result['forecast_age_hours']:.1f} h old. "
+        f"Planned take-off: {result['take_off_time']}."
     )
 
     if not result["forecast_usable"] or result["forecast_warnings"]:
@@ -108,16 +106,12 @@ else:
             + "\n".join(f"- {line}" for line in warning_lines)
         )
 
-    # --- Top row: key mission numbers ---
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Battery remaining (worst case)", f"{result['remaining_worst_case_percent']:.0f}%")
     col2.metric("Planning wind speed", f"{result['wind_speed_ms']:.1f} m/s")
     col3.metric("Energy verdict", result["energy_verdict"])
     col4.metric("Overall risk", result["overall_risk"])
 
-    st.divider()
-
-    # --- Risk breakdown, color-coded ---
     st.subheader("Risk breakdown")
     risk_col1, risk_col2, risk_col3 = st.columns(3)
     with risk_col1:
@@ -129,11 +123,7 @@ else:
     if result["driving_factors"]:
         st.write(f"Driving factor(s): **{', '.join(result['driving_factors'])}**")
 
-    st.divider()
-
-    # --- Recovery decision section ---
     st.subheader("Recovery recommendation")
-
     decision = result["decision"]
     if decision == "CONTINUE_MISSION":
         st.success(f"Decision: {decision}")
@@ -141,12 +131,55 @@ else:
         st.warning(f"Decision: {decision}")
     else:
         st.error(f"Decision: {decision}")
-
     st.write(result["explanation"])
 
     with st.expander("Energy assessment reasons"):
         for reason in result["energy_reasons"]:
             st.write(f"- {reason}")
 
+
+st.title("SKYGUARD RESCUE - Mission Dashboard")
+st.caption("Advice-only decision support. This software never controls the drone.")
+
+tab_demo, tab_custom = st.tabs(["Example demo mission", "Draw your own area"])
+
+with tab_demo:
+    render_mission_result(run_demo_mission())
+    st.divider()
+    st.subheader("Mission map")
+    st.caption(
+        "Local coordinates in metres (origin = home point). SIMULATED example mission."
+    )
+    render_route_map(get_demo_plan())
+
+with tab_custom:
+    st.subheader("Draw your inspection area on the map")
+    st.caption(
+        "Use the polygon or rectangle tool (top-left of the map) to draw your inspection "
+        "area, then press 'Run analysis'. Weather is fetched LIVE from Open-Meteo for this "
+        "area's location (falling back to the last saved forecast if live fails)."
+    )
+
+    home_lat, home_lon = get_site_home_latlon()
+    drawn_latlon = render_area_selector(home_lat, home_lon)
+
+    if not drawn_latlon:
+        st.info("Draw a polygon or rectangle on the map above to select an inspection area.")
+    else:
+        st.success(f"Drew an area with {len(drawn_latlon)} corners.")
+        if st.button("Run analysis for this area"):
+            local_points = polygon_latlon_to_local(drawn_latlon, home_lat, home_lon)
+            plan = plan_mission(local_points)
+            area_lat, area_lon = polygon_centroid_latlon(drawn_latlon)
+
+            custom_result = run_mission_for_area(
+                local_points, latitude=area_lat, longitude=area_lon, offline=False,
+            )
+            render_mission_result(custom_result)
+            st.divider()
+
+            st.subheader("Mission map")
+            render_route_map(plan)
+
 st.divider()
-st.caption("Real module output above (SIMULATED example mission land and offline weather forecast).")
+st.caption("Real module output above. Weather/energy/risk/recovery results use real modules; see CLAUDE.md for known limitations.")

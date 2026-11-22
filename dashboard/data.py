@@ -104,33 +104,55 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
     }
 
 
-def run_demo_mission():
-    """
-    Run one example pre-flight mission through the full chain: mission
-    plan -> offline weather forecast -> energy feasibility -> mission
-    risk -> recovery decision. Uses a SIMULATED example land shape and
-    the saved/offline weather forecast, same approach as
-    energy_prediction.feasibility's own demo block.
-
-    Returns build_dashboard_summary()'s dict, or {"error": "..."} if the
-    offline weather forecast could not be loaded (for example, if
-    `python -m weather.service` has never been run to save one).
-    """
-    settings = load_settings()
+def get_site_home_latlon(settings=None):
+    """Return (latitude, longitude) of the configured weather/home site."""
+    if settings is None:
+        settings = load_settings()
     site = settings["weather"]
+    return site["latitude"], site["longitude"]
+
+
+def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=None, offline=True):
+    """
+    Run the full chain (mission plan -> weather forecast -> energy
+    feasibility -> mission risk -> recovery decision) for an arbitrary
+    inspection area, given as a list of (x, y) LOCAL METRE corners (not
+    lat/lon - convert with dashboard.geo first).
+
+    latitude/longitude: real-world location to fetch weather for. If not
+    given, defaults to the configured example site (settings.json's
+    weather section) - pass the drawn area's own location (see
+    dashboard.geo.polygon_centroid_latlon) to get weather for where the
+    area actually is.
+
+    offline: True (the default) only reads the last saved forecast, no
+    internet used. False tries a LIVE Open-Meteo fetch first, falling
+    back to the saved forecast if the live fetch fails (see
+    weather.service.get_forecast).
+
+    Returns build_dashboard_summary()'s dict, or {"error": "..."} if no
+    usable weather forecast could be obtained.
+    """
+    if settings is None:
+        settings = load_settings()
+    site = settings["weather"]
+    if latitude is None:
+        latitude = site["latitude"]
+    if longitude is None:
+        longitude = site["longitude"]
     cache = Path(__file__).resolve().parent.parent / "data" / "weather_latest.json"
 
     try:
         forecast = get_forecast(
-            site["latitude"], site["longitude"], cache,
-            site["max_forecast_age_hours"], offline=True,
+            latitude, longitude, cache,
+            site["max_forecast_age_hours"], offline=offline,
         )
     except WeatherError as error:
         return {"error": f"Weather error: {error}"}
 
     rows = forecast["rows"]
 
-    plan = get_demo_plan()
+    plan = plan_mission(land_corners)
 
     start = datetime.fromisoformat(rows[10]["time"]) + timedelta(minutes=50)
     start_text = start.strftime("%Y-%m-%dT%H:%M")
@@ -156,3 +178,12 @@ def run_demo_mission():
     return build_dashboard_summary(
         forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
     )
+
+
+def run_demo_mission():
+    """
+    Run one example pre-flight mission (SIMULATED example land shape)
+    through the full chain. See run_mission_for_area() for the general
+    version used for a drawn area.
+    """
+    return run_mission_for_area(DEMO_LAND)

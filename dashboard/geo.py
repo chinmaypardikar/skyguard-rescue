@@ -56,6 +56,21 @@ def polygon_latlon_to_local(points_latlon, home_lat_deg, home_lon_deg):
     ]
 
 
+def polygon_centroid_latlon(points_latlon):
+    """
+    Return a single representative (lat, lon) point for a drawn area: the
+    plain average of its corner points (NOT the true area-weighted centroid
+    of the polygon shape, just the average of the corners - a reasonable
+    approximation for picking "roughly where is this area" for a weather
+    lookup, given how small these inspection areas are).
+    """
+    if not points_latlon:
+        raise ValueError("Need at least one point to compute a centroid")
+    lats = [lat for lat, lon in points_latlon]
+    lons = [lon for lat, lon in points_latlon]
+    return sum(lats) / len(lats), sum(lons) / len(lons)
+
+
 if __name__ == "__main__":
     # ASSUMED example home point (same as settings.json's example site,
     # for demo purposes).

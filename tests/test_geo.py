@@ -2,7 +2,12 @@ import math
 
 import pytest
 
-from dashboard.geo import latlon_to_local_xy, local_xy_to_latlon, polygon_latlon_to_local
+from dashboard.geo import (
+    latlon_to_local_xy,
+    local_xy_to_latlon,
+    polygon_centroid_latlon,
+    polygon_latlon_to_local,
+)
 
 
 HOME_LAT, HOME_LON = 52.5200, 13.4050
@@ -62,3 +67,22 @@ def test_local_xy_to_latlon_is_true_inverse_of_latlon_to_local_xy():
         back_x, back_y = latlon_to_local_xy(lat, lon, HOME_LAT, HOME_LON)
         assert back_x == pytest.approx(x_m, abs=1e-6)
         assert back_y == pytest.approx(y_m, abs=1e-6)
+
+
+def test_polygon_centroid_is_average_of_corners():
+    points = [(52.0, 13.0), (52.0, 13.0), (52.0, 13.0)]
+    lat, lon = polygon_centroid_latlon(points)
+    assert lat == pytest.approx(52.0)
+    assert lon == pytest.approx(13.0)
+
+
+def test_polygon_centroid_averages_distinct_points():
+    points = [(10.0, 20.0), (20.0, 20.0)]
+    lat, lon = polygon_centroid_latlon(points)
+    assert lat == pytest.approx(15.0)
+    assert lon == pytest.approx(20.0)
+
+
+def test_polygon_centroid_raises_on_empty_list():
+    with pytest.raises(ValueError):
+        polygon_centroid_latlon([])
