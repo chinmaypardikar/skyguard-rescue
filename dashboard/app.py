@@ -10,6 +10,7 @@ Run with:  streamlit run dashboard/app.py
 """
 
 import sys
+from datetime import datetime
 from pathlib import Path
 
 # Streamlit only adds this file's own folder to Python's search path, not
@@ -24,6 +25,7 @@ from dashboard.area_select import render_area_selector
 from dashboard.data import (
     build_route_points,
     check_area_size,
+    check_planned_start_time,
     get_demo_plan,
     get_site_home_latlon,
     run_demo_mission,
