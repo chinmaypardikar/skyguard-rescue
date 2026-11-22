@@ -27,6 +27,48 @@ from weather.open_meteo import WeatherError
 from weather.service import get_forecast
 
 
+DEMO_LAND = [(0, 0), (120, 0), (140, 60), (70, 100), (0, 80)]  # SIMULATED example land
+
+
+def get_demo_plan():
+    """Return the mission plan for the SIMULATED example land used by run_demo_mission()."""
+    return plan_mission(DEMO_LAND)
+
+
+def build_route_points(plan):
+    """
+    Pure function: extract plotting-ready coordinates from a mission plan
+    (as returned by mission_planning.planner.plan_mission()), for drawing
+    a route map. No plotting library used here - just plain data.
+
+    Returns a dict:
+        {
+            "land_boundary": [(x, y), ...] - inspection area corners, closed
+                (the first corner repeated at the end, so a line plot of
+                these points draws a closed shape),
+            "waypoints": [{"x": .., "y": .., "type": ..}, ...],
+            "legs": [{"x1": .., "y1": .., "x2": .., "y2": ..}, ...],
+        }
+    """
+    land = plan["land"]["corners"]
+    land_boundary = list(land) + [land[0]]
+
+    waypoints_by_id = {wp["id"]: wp for wp in plan["waypoints"]}
+    waypoints = [{"x": wp["x"], "y": wp["y"], "type": wp["type"]} for wp in plan["waypoints"]]
+
+    legs = []
+    for leg in plan["route"]["legs"]:
+        start = waypoints_by_id[leg["from_id"]]
+        end = waypoints_by_id[leg["to_id"]]
+        legs.append({"x1": start["x"], "y1": start["y"], "x2": end["x"], "y2": end["y"]})
+
+    return {
+        "land_boundary": land_boundary,
+        "waypoints": waypoints,
+        "legs": legs,
+    }
+
+
 def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_result,
                             recovery_result, start_text):
     """
@@ -88,9 +130,7 @@ def run_demo_mission():
 
     rows = forecast["rows"]
 
-    # SIMULATED example land, same shape used elsewhere in this project.
-    land = [(0, 0), (120, 0), (140, 60), (70, 100), (0, 80)]
-    plan = plan_mission(land)
+    plan = get_demo_plan()
 
     start = datetime.fromisoformat(rows[10]["time"]) + timedelta(minutes=50)
     start_text = start.strftime("%Y-%m-%dT%H:%M")

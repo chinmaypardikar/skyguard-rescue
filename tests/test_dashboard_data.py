@@ -100,3 +100,47 @@ def test_build_dashboard_summary_missing_factor_level_is_none():
         forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
     )
     assert result["wind_risk_level"] is None
+
+
+def _sample_plan():
+    return {
+        "land": {"corners": [(0, 0), (120, 0), (140, 60), (70, 100), (0, 80)]},
+        "waypoints": [
+            {"id": 0, "type": "HOME", "x": 0.0, "y": 0.0, "line": None},
+            {"id": 1, "type": "SURVEY", "x": 10.0, "y": 20.0, "line": 0},
+            {"id": 2, "type": "SURVEY", "x": 100.0, "y": 20.0, "line": 0},
+            {"id": 3, "type": "RETURN", "x": 0.0, "y": 0.0, "line": None},
+        ],
+        "route": {
+            "legs": [
+                {"from_id": 0, "to_id": 1, "length_m": 22.4, "heading_deg": 63.4},
+                {"from_id": 1, "to_id": 2, "length_m": 90.0, "heading_deg": 90.0},
+                {"from_id": 2, "to_id": 3, "length_m": 102.0, "heading_deg": 192.0},
+            ],
+        },
+    }
+
+
+def test_build_route_points_land_boundary_is_closed():
+    from dashboard.data import build_route_points
+    result = build_route_points(_sample_plan())
+    assert result["land_boundary"][0] == result["land_boundary"][-1]
+    assert len(result["land_boundary"]) == 6  # 5 corners + repeated first
+
+
+def test_build_route_points_waypoints_have_xy_and_type():
+    from dashboard.data import build_route_points
+    result = build_route_points(_sample_plan())
+    assert len(result["waypoints"]) == 4
+    assert result["waypoints"][0] == {"x": 0.0, "y": 0.0, "type": "HOME"}
+    assert result["waypoints"][3]["type"] == "RETURN"
+
+
+def test_build_route_points_legs_connect_waypoint_coordinates():
+    from dashboard.data import build_route_points
+    result = build_route_points(_sample_plan())
+    assert len(result["legs"]) == 3
+    first_leg = result["legs"][0]
+    assert first_leg == {"x1": 0.0, "y1": 0.0, "x2": 10.0, "y2": 20.0}
+    last_leg = result["legs"][-1]
+    assert last_leg == {"x1": 100.0, "y1": 20.0, "x2": 0.0, "y2": 0.0}
