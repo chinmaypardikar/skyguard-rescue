@@ -114,7 +114,10 @@ def render_mission_result(result):
 
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Battery remaining (worst case)", f"{result['remaining_worst_case_percent']:.0f}%")
-    col2.metric("Planning wind speed", f"{result['wind_speed_ms']:.1f} m/s")
+    wind_display = f"{result['wind_speed_ms']:.1f} m/s"
+    if result.get("wind_gust_ms") is not None:
+        wind_display += f" (gust {result['wind_gust_ms']:.1f})"
+    col2.metric("Planning wind speed", wind_display)
     col3.metric("Energy verdict", result["energy_verdict"])
     col4.metric("Overall risk", result["overall_risk"])
 

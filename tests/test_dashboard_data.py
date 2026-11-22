@@ -69,6 +69,20 @@ def test_build_dashboard_summary_wind_values():
     assert result["wind_from_deg"] == 270.0
 
 
+def test_build_dashboard_summary_wind_gust_passed_through():
+    forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text = _sample_inputs()
+    wind_result = dict(wind_result, planning_gust_ms=9.1)
+    result = build_dashboard_summary(
+        forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+    )
+    assert result["wind_gust_ms"] == 9.1
+
+
+def test_build_dashboard_summary_wind_gust_defaults_to_none_when_missing():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["wind_gust_ms"] is None
+
+
 def test_build_dashboard_summary_energy_values():
     result = build_dashboard_summary(*_sample_inputs())
     assert result["energy_verdict"] == "FEASIBLE"

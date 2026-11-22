@@ -107,6 +107,7 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
         "forecast_longitude": longitude,
         "take_off_time": start_text,
         "wind_speed_ms": wind_result["planning_speed_ms"],
+        "wind_gust_ms": wind_result.get("planning_gust_ms"),
         "wind_from_deg": wind_result["from_deg"],
         "energy_verdict": energy_result["verdict"],
         "energy_reasons": energy_result["reasons"],
