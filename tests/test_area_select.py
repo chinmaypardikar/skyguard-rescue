@@ -1,4 +1,6 @@
-from dashboard.area_select import extract_polygon_points
+import pytest
+
+from dashboard.area_select import extract_polygon_points, normalize_longitude
 
 
 def test_extract_polygon_points_returns_none_when_nothing_drawn():
@@ -70,3 +72,38 @@ def test_extract_polygon_points_returns_none_when_fewer_than_three_points():
         }
     }
     assert extract_polygon_points(map_output) is None
+
+
+def test_normalize_longitude_leaves_valid_values_unchanged():
+    assert normalize_longitude(73.76) == pytest.approx(73.76)
+    assert normalize_longitude(-73.76) == pytest.approx(-73.76)
+    assert normalize_longitude(0.0) == pytest.approx(0.0)
+
+
+def test_normalize_longitude_unwraps_a_value_past_360():
+    # Leaflet can return "unwrapped" longitudes after panning a long way
+    # sideways: 433.76 and 73.76 are the same real place.
+    assert normalize_longitude(433.76171778571427) == pytest.approx(73.76171778571427)
+
+
+def test_normalize_longitude_unwraps_a_negative_out_of_range_value():
+    assert normalize_longitude(-250.0) == pytest.approx(110.0)
+
+
+def test_extract_polygon_points_normalizes_unwrapped_longitudes():
+    map_output = {
+        "last_active_drawing": {
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [[
+                    [433.76, 52.5200],
+                    [433.78, 52.5200],
+                    [433.78, 52.5210],
+                    [433.76, 52.5200],  # closing duplicate
+                ]],
+            }
+        }
+    }
+    result = extract_polygon_points(map_output)
+    assert all(-180 <= lon <= 180 for lat, lon in result)
+    assert result[0] == pytest.approx((52.5200, 73.76))
