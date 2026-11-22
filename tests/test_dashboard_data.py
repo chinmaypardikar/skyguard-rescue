@@ -1,0 +1,72 @@
+from dashboard.data import build_dashboard_summary
+
+
+def _sample_inputs():
+    forecast = {"source": "saved", "age_hours": 2.5, "rows": []}
+    wind_result = {"planning_speed_ms": 6.2, "from_deg": 270.0}
+    energy_result = {
+        "verdict": "FEASIBLE",
+        "reasons": ["Even with the ASSUMED 30% model error, 65.0 Wh would remain."],
+        "remaining_worst_case_percent": 63.0,
+    }
+    mission_risk_result = {
+        "overall_risk": "MEDIUM",
+        "driving_factors": ["wind"],
+        "factor_levels": {"energy": "LOW", "wind": "MEDIUM"},
+    }
+    recovery_result = {
+        "decision": "REROUTE",
+        "explanation": "Overall mission risk is MEDIUM; baseline policy recommends REROUTE.",
+    }
+    start_text = "2026-11-23T09:00"
+    return forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text
+
+
+def test_build_dashboard_summary_includes_all_expected_keys():
+    result = build_dashboard_summary(*_sample_inputs())
+    expected_keys = {
+        "forecast_source", "forecast_age_hours", "take_off_time", "wind_speed_ms",
+        "wind_from_deg", "energy_verdict", "energy_reasons",
+        "remaining_worst_case_percent", "energy_risk_level", "wind_risk_level",
+        "overall_risk", "driving_factors", "decision", "explanation",
+    }
+    assert expected_keys.issubset(result.keys())
+
+
+def test_build_dashboard_summary_wind_values():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["wind_speed_ms"] == 6.2
+    assert result["wind_from_deg"] == 270.0
+
+
+def test_build_dashboard_summary_energy_values():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["energy_verdict"] == "FEASIBLE"
+    assert result["remaining_worst_case_percent"] == 63.0
+
+
+def test_build_dashboard_summary_factor_levels_pulled_from_mission_risk():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["energy_risk_level"] == "LOW"
+    assert result["wind_risk_level"] == "MEDIUM"
+
+
+def test_build_dashboard_summary_overall_risk_and_driving_factors():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["overall_risk"] == "MEDIUM"
+    assert result["driving_factors"] == ["wind"]
+
+
+def test_build_dashboard_summary_decision_and_explanation():
+    result = build_dashboard_summary(*_sample_inputs())
+    assert result["decision"] == "REROUTE"
+    assert "MEDIUM" in result["explanation"]
+
+
+def test_build_dashboard_summary_missing_factor_level_is_none():
+    forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text = _sample_inputs()
+    mission_risk_result = dict(mission_risk_result, factor_levels={"energy": "LOW"})
+    result = build_dashboard_summary(
+        forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+    )
+    assert result["wind_risk_level"] is None

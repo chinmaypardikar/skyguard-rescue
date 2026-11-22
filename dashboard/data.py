@@ -1,0 +1,116 @@
+"""
+Week 7 Step B: assemble real mission results into one consolidated dict
+for the dashboard to display.
+
+build_dashboard_summary() is pure data assembly - no file access, no
+network, no Streamlit - so it is tested the same way as every other
+module in this project.
+
+run_demo_mission() is the thin "run the real pipeline" function: it
+calls the actual weather/mission/energy/risk/recovery modules in the
+same sequence already used in energy_prediction/feasibility.py's own
+demo, then hands the results to build_dashboard_summary(). This part
+needs real settings and a saved weather forecast to run, so it is
+exercised by actually running the dashboard rather than by a unit test.
+"""
+
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from app.config import load_settings
+from energy_prediction.feasibility import assess_energy
+from mission_planning.planner import plan_mission
+from recovery.decision_engine import recovery_decision
+from risk_assessment.mission_risk import assess_mission_risk
+from weather.flight_window import planning_wind, select_flight_window
+from weather.open_meteo import WeatherError
+from weather.service import get_forecast
+
+
+def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_result,
+                            recovery_result, start_text):
+    """
+    Pure function: combine already-computed results into one dict the
+    dashboard can display directly, with no further lookups needed.
+
+    forecast: result of weather.service.get_forecast()
+    wind_result: result of weather.flight_window.planning_wind()
+    energy_result: result of energy_prediction.feasibility.assess_energy()
+    mission_risk_result: result of risk_assessment.mission_risk.assess_mission_risk()
+    recovery_result: result of recovery.decision_engine.recovery_decision()
+    start_text: the planned take-off time, as a string
+    """
+    factor_levels = mission_risk_result["factor_levels"]
+
+    return {
+        "forecast_source": forecast["source"],
+        "forecast_age_hours": forecast["age_hours"],
+        "take_off_time": start_text,
+        "wind_speed_ms": wind_result["planning_speed_ms"],
+        "wind_from_deg": wind_result["from_deg"],
+        "energy_verdict": energy_result["verdict"],
+        "energy_reasons": energy_result["reasons"],
+        "remaining_worst_case_percent": energy_result["remaining_worst_case_percent"],
+        "energy_risk_level": factor_levels.get("energy"),
+        "wind_risk_level": factor_levels.get("wind"),
+        "overall_risk": mission_risk_result["overall_risk"],
+        "driving_factors": mission_risk_result["driving_factors"],
+        "decision": recovery_result["decision"],
+        "explanation": recovery_result["explanation"],
+    }
+
+
+def run_demo_mission():
+    """
+    Run one example pre-flight mission through the full chain: mission
+    plan -> offline weather forecast -> energy feasibility -> mission
+    risk -> recovery decision. Uses a SIMULATED example land shape and
+    the saved/offline weather forecast, same approach as
+    energy_prediction.feasibility's own demo block.
+
+    Returns build_dashboard_summary()'s dict, or {"error": "..."} if the
+    offline weather forecast could not be loaded (for example, if
+    `python -m weather.service` has never been run to save one).
+    """
+    settings = load_settings()
+    site = settings["weather"]
+    cache = Path(__file__).resolve().parent.parent / "data" / "weather_latest.json"
+
+    try:
+        forecast = get_forecast(
+            site["latitude"], site["longitude"], cache,
+            site["max_forecast_age_hours"], offline=True,
+        )
+    except WeatherError as error:
+        return {"error": f"Weather error: {error}"}
+
+    rows = forecast["rows"]
+
+    # SIMULATED example land, same shape used elsewhere in this project.
+    land = [(0, 0), (120, 0), (140, 60), (70, 100), (0, 80)]
+    plan = plan_mission(land)
+
+    start = datetime.fromisoformat(rows[10]["time"]) + timedelta(minutes=50)
+    start_text = start.strftime("%Y-%m-%dT%H:%M")
+    duration = plan["estimates"]["flight_time_min"] + 10  # ASSUMED +10 min buffer
+    window = select_flight_window(rows, start_text, duration)
+
+    wind_settings = settings["wind"]
+    wind_result = planning_wind(
+        window, plan["spacing"]["altitude_m"], wind_settings["limit_ms"],
+        wind_settings["forecast_error_fraction"], wind_settings["forecast_error_min_ms"],
+    )
+    temperature = sum(row["temperature_c"] for row in window) / len(window)
+
+    energy_result = assess_energy(
+        plan, settings, wind_result["planning_speed_ms"], wind_result["from_deg"], temperature,
+    )
+
+    risk_settings = settings["risk_assessment"]
+    mission_risk_result = assess_mission_risk(energy_result, wind_result, risk_settings)
+
+    recovery_result = recovery_decision(mission_risk_result, energy_result)
+
+    return build_dashboard_summary(
+        forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+    )
