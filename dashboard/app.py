@@ -197,11 +197,27 @@ with tab_custom:
                 f"Drew an area with {len(drawn_latlon)} corners, about "
                 f"{width_m:.0f} m \u00d7 {height_m:.0f} m. Ready to run analysis."
             )
+
+            st.caption("Planned flight time (defaults to now):")
+            time_col1, time_col2 = st.columns(2)
+            with time_col1:
+                planned_date = st.date_input("Date", value=datetime.now().date())
+            with time_col2:
+                planned_time = st.time_input(
+                    "Take-off time", value=datetime.now().time().replace(second=0, microsecond=0)
+                )
+            planned_start = datetime.combine(planned_date, planned_time)
+
+            start_warning = check_planned_start_time(planned_start)
+            if start_warning:
+                st.warning(start_warning)
+
             if st.button("Run analysis for this area"):
                 plan = plan_mission(local_points)
 
                 custom_result = run_mission_for_area(
                     local_points, latitude=area_lat, longitude=area_lon, offline=False,
+                    planned_start=planned_start,
                 )
                 render_mission_result(custom_result)
                 st.divider()
