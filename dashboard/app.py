@@ -50,6 +50,40 @@ def render_risk_badge(label, level):
         st.write(text)
 
 
+# Streamlit's built-in st.success/warning/error boxes only give 3 colors
+# (green/yellow/red), but battery_color_level() has 4 bands (adding ORANGE
+# as its own in-between step), so this draws a small colored box by hand.
+BATTERY_BOX_STYLES = {
+    "GREEN": {"bg": "#1b4332", "fg": "#95d5b2"},
+    "YELLOW": {"bg": "#4d3800", "fg": "#ffe066"},
+    "ORANGE": {"bg": "#4a2e05", "fg": "#ffb366"},
+    "RED": {"bg": "#4a1113", "fg": "#ff8a8a"},
+}
+
+
+def render_battery_status(result):
+    """Show a friendly, color-coded battery summary: percent remaining,
+    the Wh behind that number, and the safety reserve it's compared
+    against - using the same GREEN/YELLOW/ORANGE/RED color scale as
+    battery_color_level()."""
+    level = result.get("battery_color_level")
+    remaining_wh = result.get("remaining_worst_case_wh")
+    reserve_wh = result.get("reserve_energy_wh")
+    if level is None or remaining_wh is None or reserve_wh is None:
+        return
+
+    style = BATTERY_BOX_STYLES.get(level, BATTERY_BOX_STYLES["YELLOW"])
+    message = (
+        f"Battery remaining (worst case): <b>{result['remaining_worst_case_percent']:.0f}%</b> "
+        f"(~{remaining_wh:.1f} Wh) - safety reserve is {reserve_wh:.1f} Wh."
+    )
+    st.markdown(
+        f'<div style="background-color:{style["bg"]}; color:{style["fg"]}; '
+        f'padding:0.75rem 1rem; border-radius:0.5rem; margin-bottom:0.5rem;">{message}</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def render_route_map(plan):
     """Draw the mission's inspection-area boundary, flight path, and
     waypoints (colored by type) as a 2D local-coordinate map."""
@@ -113,6 +147,8 @@ def render_mission_result(result):
             "forecast, not a live reading:\n\n"
             + "\n".join(f"- {line}" for line in warning_lines)
         )
+
+    render_battery_status(result)
 
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Battery remaining (worst case)", f"{result['remaining_worst_case_percent']:.0f}%")
