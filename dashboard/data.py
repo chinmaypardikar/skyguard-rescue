@@ -81,7 +81,8 @@ def build_route_points(plan):
 
 
 def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_result,
-                            recovery_result, start_text, latitude=None, longitude=None):
+                            recovery_result, start_text, latitude=None, longitude=None,
+                            battery_color=None):
     """
     Pure function: combine already-computed results into one dict the
     dashboard can display directly, with no further lookups needed.
@@ -95,6 +96,8 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
     latitude/longitude: the real-world location this forecast was fetched
         for, so the dashboard can show WHERE these numbers apply (optional -
         None if not known).
+    battery_color: GREEN/YELLOW/ORANGE/RED from battery_color_level(), for a
+        friendly colour-coded battery display (optional - None if not known).
     """
     factor_levels = mission_risk_result["factor_levels"]
 
@@ -112,6 +115,9 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
         "energy_verdict": energy_result["verdict"],
         "energy_reasons": energy_result["reasons"],
         "remaining_worst_case_percent": energy_result["remaining_worst_case_percent"],
+        "remaining_worst_case_wh": energy_result.get("remaining_worst_case_wh"),
+        "reserve_energy_wh": energy_result.get("reserve_energy_wh"),
+        "battery_color_level": battery_color,
         "energy_risk_level": factor_levels.get("energy"),
         "wind_risk_level": factor_levels.get("wind"),
         "overall_risk": mission_risk_result["overall_risk"],
@@ -119,6 +125,35 @@ def build_dashboard_summary(forecast, wind_result, energy_result, mission_risk_r
         "decision": recovery_result["decision"],
         "explanation": recovery_result["explanation"],
     }
+
+
+def battery_color_level(remaining_percent, battery_settings):
+    """
+    Pure function: classify a remaining-battery percentage (worst case)
+    into a friendly 4-band colour level, using this project's OWN
+    configured battery thresholds (settings.json's "battery" section) -
+    so the colour always lines up with the same percentages the rest of
+    the system already treats as meaningful, not new unrelated numbers.
+
+    GREEN  - at or above warning_threshold_percent: comfortable margin.
+    YELLOW - below that, at or above return_home_threshold_percent:
+             getting low, worth paying attention to.
+    ORANGE - below that, at or above reserve_percent: should already be
+             on the way home.
+    RED    - below reserve_percent: at/below the safety reserve.
+    """
+    warning = battery_settings["warning_threshold_percent"]
+    return_home = battery_settings["return_home_threshold_percent"]
+    reserve = battery_settings["reserve_percent"]
+
+    if remaining_percent >= warning:
+        return "GREEN"
+    elif remaining_percent >= return_home:
+        return "YELLOW"
+    elif remaining_percent >= reserve:
+        return "ORANGE"
+    else:
+        return "RED"
 
 
 def get_site_home_latlon(settings=None):
@@ -284,6 +319,7 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
     energy_result = assess_energy(
         plan, settings, wind_result["planning_speed_ms"], wind_result["from_deg"], temperature,
     )
+    battery_color = battery_color_level(energy_result["remaining_worst_case_percent"], settings["battery"])
 
     risk_settings = settings["risk_assessment"]
     mission_risk_result = assess_mission_risk(energy_result, wind_result, risk_settings)
@@ -292,7 +328,7 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
 
     return build_dashboard_summary(
         forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
-        latitude=latitude, longitude=longitude,
+        latitude=latitude, longitude=longitude, battery_color=battery_color,
     )
 
 

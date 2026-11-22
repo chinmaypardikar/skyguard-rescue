@@ -265,3 +265,47 @@ def test_check_planned_start_time_boundary_at_exactly_three_days_is_fine():
     now = datetime(2026, 11, 22, 12, 0)
     planned_start = datetime(2026, 11, 25, 12, 0)  # exactly 3 days away
     assert check_planned_start_time(planned_start, now=now) is None
+
+
+def _battery_settings(warning=50, return_home=30, reserve=10):
+    return {
+        "warning_threshold_percent": warning,
+        "return_home_threshold_percent": return_home,
+        "reserve_percent": reserve,
+    }
+
+
+def test_battery_color_level_green_at_or_above_warning_threshold():
+    from dashboard.data import battery_color_level
+    assert battery_color_level(87, _battery_settings()) == "GREEN"
+    assert battery_color_level(50, _battery_settings()) == "GREEN"
+
+
+def test_battery_color_level_yellow_between_return_home_and_warning():
+    from dashboard.data import battery_color_level
+    assert battery_color_level(49, _battery_settings()) == "YELLOW"
+    assert battery_color_level(30, _battery_settings()) == "YELLOW"
+
+
+def test_battery_color_level_orange_between_reserve_and_return_home():
+    from dashboard.data import battery_color_level
+    assert battery_color_level(29, _battery_settings()) == "ORANGE"
+    assert battery_color_level(10, _battery_settings()) == "ORANGE"
+
+
+def test_battery_color_level_red_below_reserve():
+    from dashboard.data import battery_color_level
+    assert battery_color_level(9, _battery_settings()) == "RED"
+    assert battery_color_level(0, _battery_settings()) == "RED"
+
+
+def test_build_dashboard_summary_includes_battery_color_and_wh_values():
+    forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text = _sample_inputs()
+    energy_result = dict(energy_result, remaining_worst_case_wh=57.8, reserve_energy_wh=6.7)
+    result = build_dashboard_summary(
+        forecast, wind_result, energy_result, mission_risk_result, recovery_result, start_text,
+        battery_color="GREEN",
+    )
+    assert result["battery_color_level"] == "GREEN"
+    assert result["remaining_worst_case_wh"] == 57.8
+    assert result["reserve_energy_wh"] == 6.7
