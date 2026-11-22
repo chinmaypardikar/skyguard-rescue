@@ -157,17 +157,22 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
             latitude, longitude, cache,
             site["max_forecast_age_hours"], offline=offline, fetch=_fetch_with_margin,
         )
+        rows = forecast["rows"]
+
+        plan = plan_mission(land_corners)
+
+        start = datetime.fromisoformat(rows[10]["time"]) + timedelta(minutes=50)
+        start_text = start.strftime("%Y-%m-%dT%H:%M")
+        duration = plan["estimates"]["flight_time_min"] + 10  # ASSUMED +10 min buffer
+        window = select_flight_window(rows, start_text, duration)
     except WeatherError as error:
-        return {"error": f"Weather error: {error}"}
-
-    rows = forecast["rows"]
-
-    plan = plan_mission(land_corners)
-
-    start = datetime.fromisoformat(rows[10]["time"]) + timedelta(minutes=50)
-    start_text = start.strftime("%Y-%m-%dT%H:%M")
-    duration = plan["estimates"]["flight_time_min"] + 10  # ASSUMED +10 min buffer
-    window = select_flight_window(rows, start_text, duration)
+        detail = ""
+        if "duration" in locals() and "rows" in locals():
+            detail = (
+                f" (planned flight duration: {duration:.0f} min, take-off: {start_text}, "
+                f"forecast covers {len(rows)} hours, last hour: {rows[-1][\'time\']})"
+            )
+        return {"error": f"Weather error: {error}{detail}"}
 
     wind_settings = settings["wind"]
     wind_result = planning_wind(
