@@ -167,7 +167,15 @@ with tab_custom:
     if not drawn_latlon:
         st.info("Draw a polygon or rectangle on the map above to select an inspection area.")
     else:
-        local_points = polygon_latlon_to_local(drawn_latlon, home_lat, home_lon)
+        # Use the drawn area's OWN centroid as the local-coordinate origin,
+        # not the fixed example site from settings.json. This keeps the
+        # mission's HOME/RETURN point right next to the inspection area.
+        # Otherwise, if the area is drawn somewhere far from the configured
+        # example site (e.g. testing from a different city or country), the
+        # mission would plan an unrealistic flight all the way from the
+        # configured site to the drawn area.
+        area_lat, area_lon = polygon_centroid_latlon(drawn_latlon)
+        local_points = polygon_latlon_to_local(drawn_latlon, area_lat, area_lon)
         width_m, height_m = bounding_box_span_m(local_points)
         size_error = check_area_size(local_points)
 
@@ -183,7 +191,6 @@ with tab_custom:
             )
             if st.button("Run analysis for this area"):
                 plan = plan_mission(local_points)
-                area_lat, area_lon = polygon_centroid_latlon(drawn_latlon)
 
                 custom_result = run_mission_for_area(
                     local_points, latitude=area_lat, longitude=area_lon, offline=False,
