@@ -170,7 +170,7 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
         if "duration" in locals() and "rows" in locals():
             detail = (
                 f" (planned flight duration: {duration:.0f} min, take-off: {start_text}, "
-                f"forecast covers {len(rows)} hours, last hour: {rows[-1][\'time\']})"
+                f"forecast covers {len(rows)} hours, last hour: {rows[-1]['time']})"
             )
         return {"error": f"Weather error: {error}{detail}"}
 
