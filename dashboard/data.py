@@ -15,6 +15,7 @@ exercised by actually running the dashboard rather than by a unit test.
 """
 
 from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 from app.config import load_settings
@@ -23,8 +24,17 @@ from mission_planning.planner import plan_mission
 from recovery.decision_engine import recovery_decision
 from risk_assessment.mission_risk import assess_mission_risk
 from weather.flight_window import planning_wind, select_flight_window
-from weather.open_meteo import WeatherError
+from weather.open_meteo import WeatherError, fetch_forecast
 from weather.service import get_forecast
+
+# A live fetch normally asks Open-Meteo for only 1 day of hourly forecast
+# (weather.open_meteo.fetch_forecast's default). That is not always enough
+# room for an arbitrary drawn mission's planned take-off + flight duration
+# to fit inside the forecast window (see select_flight_window()), so the
+# live path here asks for a few days' worth of hours instead, to leave
+# plenty of margin regardless of mission size or time of day.
+LIVE_FORECAST_DAYS = 3
+_fetch_with_margin = partial(fetch_forecast, forecast_days=LIVE_FORECAST_DAYS)
 
 
 DEMO_LAND = [(0, 0), (120, 0), (140, 60), (70, 100), (0, 80)]  # SIMULATED example land
@@ -145,7 +155,7 @@ def run_mission_for_area(land_corners, settings=None, latitude=None, longitude=N
     try:
         forecast = get_forecast(
             latitude, longitude, cache,
-            site["max_forecast_age_hours"], offline=offline,
+            site["max_forecast_age_hours"], offline=offline, fetch=_fetch_with_margin,
         )
     except WeatherError as error:
         return {"error": f"Weather error: {error}"}
