@@ -73,9 +73,14 @@ def render_battery_status(result):
         return
 
     style = BATTERY_BOX_STYLES.get(level, BATTERY_BOX_STYLES["YELLOW"])
+    if remaining_wh >= reserve_wh:
+        comparison = f"comfortably above the {reserve_wh:.1f} Wh safety reserve"
+    else:
+        comparison = f"BELOW the {reserve_wh:.1f} Wh safety reserve - not safe to continue as planned"
     message = (
-        f"Battery remaining (worst case): <b>{result['remaining_worst_case_percent']:.0f}%</b> "
-        f"(~{remaining_wh:.1f} Wh) - safety reserve is {reserve_wh:.1f} Wh."
+        f"Even in the worst-case energy estimate, you'd land with "
+        f"<b>{result['remaining_worst_case_percent']:.0f}%</b> battery remaining "
+        f"(~{remaining_wh:.1f} Wh) - {comparison}."
     )
     st.markdown(
         f'<div style="background-color:{style["bg"]}; color:{style["fg"]}; '
@@ -180,7 +185,11 @@ def render_mission_result(result):
 
     with st.expander("Energy assessment reasons"):
         render_battery_status(result)
-        for reason in result["energy_reasons"]:
+        # The LAST reason is always the Wh-based summary sentence - now
+        # covered above by the colored battery box. Show any OTHER reasons
+        # (e.g. a leg being physically unflyable in the wind) so that info
+        # isn't lost, without repeating the same Wh fact twice.
+        for reason in result["energy_reasons"][:-1]:
             st.write(f"- {reason}")
 
 
