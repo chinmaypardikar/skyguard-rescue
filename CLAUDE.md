@@ -60,8 +60,12 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
                        LOCATION against landing-candidate safety, human-readable explanation field)
 - config/settings.json sections: battery, drone, wind, weather, perception, mission,
                        risk_assessment (all ASSUMED values)
-- data/                saved forecast, sample route and plan (SIMULATED example land), images/real/
-                       (gitignored, for real test photos)
+- dashboard/           Streamlit web UI (Week 7): app.py (pages/tabs), data.py (pure data-assembly
+                       + the real run_mission_for_area() pipeline call), geo.py (lat/lon <-> local
+                       metres, centroid, bounding-box size check), area_select.py (folium drawn-
+                       area extraction, longitude un-wrapping)
+- data/                saved forecast (demo site + separate custom-area cache), sample route and
+                       plan (SIMULATED example land), images/real/ (gitignored, for real test photos)
 - tests/               automated tests (no internet needed)
 
 ## Known limitations
@@ -98,10 +102,25 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   mission (including the return leg), not a live recompute from the drone's current position and
   remaining battery. A genuine live RTH feasibility check needs real telemetry, which does not
   exist yet (see the telemetry limitations above).
+- The dashboard only checks weather BEFORE take-off (a one-time forecast snapshot for the planned
+  flight window). It has no live connection to the drone or to live weather during an actual
+  flight - gusts picking up mid-mission would not be detected. Real in-flight monitoring would
+  need real onboard telemetry and a live polling loop, neither of which exist yet.
+- Each weather cache file (data/weather_latest.json, data/weather_custom_area.json) holds only
+  ONE location's forecast at a time - testing two different custom areas back-to-back overwrites
+  the custom-area cache each time, though it no longer touches the demo site's own cache.
 
 ## Open decisions
 - Project name (SKYGUARD is a very common name; paper title should say "decision support",
-  not "autonomous"). Real drone parts not chosen yet. Real flying site coordinates.
+  not "autonomous").
+- Real drone parts: purchase list drafted for the professor to order (frame, EMAX MT2213 935KV
+  motors, ESCs, Pixhawk 2.4.8 + GPS, RadioMaster TX16S, SiK telemetry, battery, Raspberry Pi +
+  camera - roughly EUR 500-650). Still undecided: 3S + 10-inch propellers vs 4S + 8-inch
+  propellers (the motor's own label only allows these two exact pairings) - needs to be decided
+  and settings.json's battery.cells / prop_diameter_m updated to match before real flight tests.
+- Real flying site: config/settings.json's example weather site is now the user's own university
+  coordinates (51.4961, 10.8089), not an arbitrary placeholder - still not necessarily the exact
+  real test-flight spot.
 - Single-window installer is a Week 8 stretch goal.
 - Real-photo threshold tuning for perception: deferred to Week 8 testing/evaluation.
 - Real GPS/communication/sensor telemetry integration: deferred until hardware exists.
@@ -125,9 +144,44 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
   CONSIDER_ALTERNATIVE_RECOVERY_LOCATION. Step C: that in turn is checked against landing-candidate
   safety data; no CLEAR candidate (or no data) escalates to REQUEST_HUMAN_INTERVENTION. Step D:
   a single human-readable explanation field is added for the pilot/dashboard. 272 tests.
-- Week 7 (next): Streamlit dashboard, wiring all modules together end-to-end.
-- Later: Monte Carlo comparison (fixed threshold vs energy-only vs multi-factor), documentation,
-  optional installer.
+- Week 7 (done): Streamlit dashboard (dashboard/app.py, dashboard/data.py, dashboard/geo.py,
+  dashboard/area_select.py), wiring every module together end-to-end into one web UI.
+  - Example demo mission tab: runs the full chain (weather -> mission plan -> energy -> risk ->
+    recovery) for a fixed SIMULATED example land shape, offline by default (reads the last saved
+    forecast; refresh with `python -m weather.service`).
+  - "Draw your own area" tab: an interactive map (folium + streamlit-folium) where the operator
+    draws a real polygon/rectangle; it is converted to local metres around the drawn area's OWN
+    centroid (not a fixed site - matters when testing areas far from the example site), and run
+    through the same full chain with LIVE weather for that exact location (falling back to a
+    saved forecast if the live fetch fails).
+  - check_area_size(): rejects/flags an area whose real-world bounding box exceeds
+    mission.max_area_side_m BEFORE planning or fetching weather (a shape drawn while zoomed far
+    out on the map can look small on screen but span kilometres - this used to produce a
+    nonsensical multi-day flight-duration result instead of a clear message).
+  - Demo site and custom-area live fetches use SEPARATE saved-forecast cache files
+    (data/weather_latest.json vs data/weather_custom_area.json) so testing a custom area in a
+    different city never overwrites the demo mission's own saved forecast.
+  - Live custom-area fetches ask Open-Meteo for 3 days of hourly data (LIVE_FORECAST_DAYS), not
+    the 1-day default, so an arbitrary planned take-off time + flight duration reliably fits
+    inside the fetched forecast window.
+  - check_planned_start_time(): an optional date/time picker lets the operator choose their own
+    planned take-off time; a warning (not a hard block) appears if that time is more than
+    MAX_RELIABLE_FORECAST_DAYS (3) days away, since forecasts that far out are less accurate and
+    the live fetch may not even cover them yet.
+  - battery_color_level(): a friendly GREEN/YELLOW/ORANGE/RED battery read-out (using the
+    project's own battery.warning_threshold_percent / return_home_threshold_percent /
+    reserve_percent cut-offs, not new numbers), with wording that changes to match the colour
+    band instead of always saying "comfortably above the reserve".
+  - wind_medium_fraction raised 0.5 -> 0.65 and wind_high_fraction 0.8 -> 0.9 (config/
+    settings.json, risk_assessment section) after noticing routine light gusts (well within what
+    real drones fly in daily) were triggering MEDIUM wind risk / REROUTE too readily.
+  - config/settings.json's example weather site moved from the original placeholder (52.52,
+    13.41, Berlin) to the user's own university coordinates (51.4961, 10.8089).
+  - 327 tests.
+- Week 8 (next): hardware purchasing decided and ordered (see "Open decisions"); final
+  testing/polish; real-photo perception threshold tuning; planning real telemetry integration
+  once hardware exists; requirements.txt; final documentation and demo.
+- Later: Monte Carlo comparison (fixed threshold vs energy-only vs multi-factor).
 
 ## Repo
 - GitHub: https://github.com/chinmaypardikar/skyguard-rescue (private).
