@@ -32,6 +32,7 @@ from dashboard.data import (
     run_mission_for_area,
 )
 from dashboard.geo import bounding_box_span_m, polygon_centroid_latlon, polygon_latlon_to_local
+from dashboard.mission_export import export_gate_status, export_plan_file, open_in_qgroundcontrol
 from mission_planning.planner import plan_mission
 
 st.set_page_config(page_title="SKYGUARD RESCUE Dashboard", layout="wide")
@@ -196,19 +197,80 @@ def render_mission_result(result):
             st.write(f"- {reason}")
 
 
+def render_export_button(result, plan, home_lat, home_lon, key_prefix):
+    """Offer to export this mission as a QGroundControl .plan file and
+    open it there - gated by the SAME risk/decision result shown above.
+    This never connects to a drone: it only writes a file and asks the
+    OS to open QGroundControl with it. Uploading to the Pixhawk, arming,
+    and starting the mission all stay separate, manual actions the
+    operator takes inside QGroundControl itself."""
+    if "error" in result:
+        return
+
+    decision = result.get("decision")
+    risk = result.get("overall_risk")
+    gate = export_gate_status(decision, risk)
+
+    st.divider()
+    st.subheader("Export to QGroundControl")
+    st.caption(
+        "Writes this mission as a QGroundControl .plan file and opens it there. "
+        "This does NOT connect to a drone or start any flight - you still upload "
+        "to the Pixhawk and arm/start the mission yourself, inside QGroundControl."
+    )
+
+    if gate == "BLOCKED":
+        st.error(
+            f"Export blocked: overall risk is {risk} and the recommendation is "
+            f"{decision}. Resolve this before exporting a mission to fly."
+        )
+        return
+
+    proceed = True
+    if gate == "CAUTION":
+        proceed = st.checkbox(
+            f"I understand the risk ({risk} risk, recommendation: {decision}) "
+            "and want to export this mission anyway.",
+            key=f"{key_prefix}_export_ack",
+        )
+
+    if not proceed:
+        return
+
+    if st.button("Export mission to QGroundControl", key=f"{key_prefix}_export_button"):
+        path = export_plan_file(plan, home_lat, home_lon)
+        opened = open_in_qgroundcontrol(path)
+        st.success(f"Mission file saved: {path}")
+        if opened:
+            st.info("Opening QGroundControl with this mission now...")
+        else:
+            st.warning(
+                "Could not automatically open QGroundControl (is it installed on this "
+                "Mac?). You can open the file below manually in QGroundControl instead."
+            )
+        with open(path, "rb") as f:
+            st.download_button(
+                "Download .plan file", f, file_name=path.name, key=f"{key_prefix}_export_download"
+            )
+
+
 st.title("SKYGUARD RESCUE - Mission Dashboard")
 st.caption("Advice-only decision support. This software never controls the drone.")
 
 tab_demo, tab_custom = st.tabs(["Example demo mission", "Draw your own area"])
 
 with tab_demo:
-    render_mission_result(run_demo_mission())
+    demo_plan = get_demo_plan()
+    demo_result = run_demo_mission()
+    render_mission_result(demo_result)
     st.divider()
     st.subheader("Mission map")
     st.caption(
         "Local coordinates in metres (origin = home point). SIMULATED example mission."
     )
-    render_route_map(get_demo_plan())
+    render_route_map(demo_plan)
+    demo_home_lat, demo_home_lon = get_site_home_latlon()
+    render_export_button(demo_result, demo_plan, demo_home_lat, demo_home_lon, key_prefix="demo")
 
 with tab_custom:
     st.subheader("Draw your inspection area on the map")
@@ -263,16 +325,28 @@ with tab_custom:
 
             if st.button("Run analysis for this area"):
                 plan = plan_mission(local_points)
-
                 custom_result = run_mission_for_area(
                     local_points, latitude=area_lat, longitude=area_lon, offline=False,
                     planned_start=planned_start,
                 )
-                render_mission_result(custom_result)
+                st.session_state["custom_plan"] = plan
+                st.session_state["custom_result"] = custom_result
+                st.session_state["custom_area_lat"] = area_lat
+                st.session_state["custom_area_lon"] = area_lon
+
+            if "custom_result" in st.session_state:
+                render_mission_result(st.session_state["custom_result"])
                 st.divider()
 
                 st.subheader("Mission map")
-                render_route_map(plan)
+                render_route_map(st.session_state["custom_plan"])
+                render_export_button(
+                    st.session_state["custom_result"],
+                    st.session_state["custom_plan"],
+                    st.session_state["custom_area_lat"],
+                    st.session_state["custom_area_lon"],
+                    key_prefix="custom",
+                )
 
 st.divider()
 st.caption("Real module output above. Weather/energy/risk/recovery results use real modules; see CLAUDE.md for known limitations.")
