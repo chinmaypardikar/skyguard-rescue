@@ -31,7 +31,7 @@ from dashboard.data import (
     run_demo_mission,
     run_mission_for_area,
 )
-from dashboard.geo import bounding_box_span_m, polygon_centroid_latlon, polygon_latlon_to_local
+from dashboard.geo import bounding_box_span_m, polygon_latlon_to_local
 from dashboard.mission_export import export_gate_status, export_plan_file, open_in_qgroundcontrol
 from mission_planning.planner import plan_mission
 
@@ -275,25 +275,32 @@ with tab_demo:
 with tab_custom:
     st.subheader("Draw your inspection area on the map")
     st.caption(
-        "Use the polygon or rectangle tool (top-left of the map) to draw your inspection "
-        "area, then press 'Run analysis'. Weather is fetched LIVE from Open-Meteo for this "
-        "area's location (falling back to the last saved forecast if live fails)."
+        "1) Use the polygon or rectangle tool (top-left of the map) to draw your inspection "
+        "area. 2) Click anywhere on the map to mark where YOU will stand with the drone - "
+        "that becomes the take-off/return point, so it's never placed somewhere you can't "
+        "actually reach (the middle of a lake, a restricted area, etc.). Weather is fetched "
+        "LIVE from Open-Meteo for this area's location (falling back to the last saved "
+        "forecast if live fails)."
     )
 
     home_lat, home_lon = get_site_home_latlon()
-    drawn_latlon = render_area_selector(home_lat, home_lon)
+    drawn_latlon, launch_point = render_area_selector(home_lat, home_lon)
 
     if not drawn_latlon:
         st.info("Draw a polygon or rectangle on the map above to select an inspection area.")
+    elif not launch_point:
+        st.warning(
+            "Area drawn. Now click anywhere on the map to mark your launch/return point "
+            "(where you'll actually stand with the drone) before running the analysis."
+        )
     else:
-        # Use the drawn area's OWN centroid as the local-coordinate origin,
-        # not the fixed example site from settings.json. This keeps the
-        # mission's HOME/RETURN point right next to the inspection area.
-        # Otherwise, if the area is drawn somewhere far from the configured
-        # example site (e.g. testing from a different city or country), the
-        # mission would plan an unrealistic flight all the way from the
-        # configured site to the drawn area.
-        area_lat, area_lon = polygon_centroid_latlon(drawn_latlon)
+        # Use the operator's own clicked launch point as the local-coordinate
+        # origin - NOT the drawn area's centroid. The area being inspected
+        # (a lake, a restricted zone, a rooftop, etc.) may not be somewhere
+        # the operator can physically stand, so the HOME/RETURN point must
+        # be wherever they actually place the drone, never guessed from the
+        # area's shape.
+        area_lat, area_lon = launch_point
         local_points = polygon_latlon_to_local(drawn_latlon, area_lat, area_lon)
         width_m, height_m = bounding_box_span_m(local_points)
         size_error = check_area_size(local_points)

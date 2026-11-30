@@ -1,17 +1,36 @@
 """
-Week 7 Step E2: interactive map with a drawing tool for selecting an
-inspection area.
+Week 7 Step E2 (+ Step E5): interactive map with a drawing tool for
+selecting an inspection area, AND an explicit "arm, then click" way to
+mark the operator's own launch/return point.
 
-extract_polygon_points() is pure data parsing - no map library, no
-Streamlit - so it is tested the same way as every other module.
+Why only the FIRST click sets the launch point: the Leaflet.draw tool
+used for drawing the inspection area ALSO reports every vertex click as
+an ordinary map click (the same "last_clicked" field used for marking
+the launch point). Without gating, drawing a 3+ point polygon would
+keep overwriting the launch point with every new vertex. So the launch
+point is set from the first click only (while none is set yet) and then
+locked - later clicks (polygon vertices) are left alone.
+
+Why a separate click instead of deriving home from the area's shape:
+the area being inspected (a lake, a restricted zone, etc.) is often
+somewhere the operator cannot physically stand. The home/return point
+must be wherever the operator actually places the drone, which only the
+operator can mark - it is never guessed from the area's centroid or
+corners.
+
+extract_polygon_points(), extract_home_point() and is_new_click() are
+pure data parsing - no map library, no Streamlit - so they are tested
+the same way as every other module.
 
 render_area_selector() actually draws the interactive map (folium +
-streamlit-folium) and uses extract_polygon_points() on its output. This
-part needs a running Streamlit session and a map library to execute, so
-it is exercised by running the dashboard rather than by a unit test.
+streamlit-folium) and ties these pure functions together with Streamlit
+session state. This part needs a running Streamlit session and a map
+library to execute, so it is exercised by running the dashboard rather
+than by a unit test.
 """
 
 import folium
+import streamlit as st
 from folium.plugins import Draw
 from streamlit_folium import st_folium
 
@@ -67,19 +86,83 @@ def extract_polygon_points(map_output):
     return [(lat, normalize_longitude(lon)) for lon, lat in coordinates]
 
 
-def render_area_selector(home_lat, home_lon, zoom_start=17):
+def extract_home_point(map_output):
     """
-    Render an interactive map centered on the home point, with a drawing
-    tool for polygons and rectangles (Leaflet.draw, via folium).
+    Pure function: given the dict returned by st_folium(), extract a
+    plain map click (which includes polygon-vertex clicks too - this
+    function does not know the difference) as a (lat, lon) tuple.
 
-    Returns the most recently drawn shape as a list of (lat, lon) tuples
-    (see extract_polygon_points()), or None if nothing has been drawn.
+    Returns None if nothing has been clicked yet, or the click data is
+    incomplete.
     """
-    m = folium.Map(location=[home_lat, home_lon], zoom_start=zoom_start)
-    folium.Marker(
-        [home_lat, home_lon], tooltip="Home / safe landing point",
-        icon=folium.Icon(color="green", icon="home"),
-    ).add_to(m)
+    clicked = (map_output or {}).get("last_clicked")
+    if not clicked:
+        return None
+
+    lat = clicked.get("lat")
+    lon = clicked.get("lng")
+    if lat is None or lon is None:
+        return None
+
+    return (lat, normalize_longitude(lon))
+
+
+def is_new_click(current_clicked, previous_clicked):
+    """
+    Pure function: True only if current_clicked is a real (non-empty)
+    click AND it differs from the previous one already seen.
+
+    Needed because streamlit-folium keeps reporting the SAME last click
+    across reruns until a genuinely new one happens - without this
+    check, arming "set launch point" could immediately reuse an old,
+    unrelated click instead of waiting for a fresh one.
+    """
+    return bool(current_clicked) and current_clicked != previous_clicked
+
+
+def render_area_selector(default_lat, default_lon, zoom_start=17):
+    """
+    Render an interactive map with:
+      - a drawing tool for the inspection area (polygon/rectangle), and
+      - an automatic "first click sets your launch/return point" step,
+        which then locks so later clicks (polygon vertices) never
+        overwrite it.
+
+    Returns a tuple: (drawn_polygon_latlon_or_None, launch_point_or_None).
+    """
+    if "launch_point" not in st.session_state:
+        st.session_state["launch_point"] = None
+    if "prev_last_clicked" not in st.session_state:
+        st.session_state["prev_last_clicked"] = None
+
+    launch_point = st.session_state["launch_point"]
+
+    if launch_point and st.button("Reset launch point", key="launch_point_reset_button"):
+        st.session_state["launch_point"] = None
+        launch_point = None
+
+    center_lat, center_lon = launch_point if launch_point else (default_lat, default_lon)
+
+    m = folium.Map(location=[center_lat, center_lon], zoom_start=zoom_start)
+
+    if launch_point:
+        # show=True auto-opens this popup ON the map itself, right at the
+        # marker, instead of only showing confirmation text above the map.
+        folium.Marker(
+            list(launch_point),
+            popup=folium.Popup("Your launch / return point", show=True),
+            tooltip="Your launch / return point",
+            icon=folium.Icon(color="green", icon="home"),
+        ).add_to(m)
+    else:
+        folium.Marker(
+            [default_lat, default_lon],
+            popup=folium.Popup(
+                "Click anywhere on the map to set your launch/return point first.", show=True
+            ),
+            tooltip="Click the map to set your launch point",
+            icon=folium.Icon(color="gray", icon="home"),
+        ).add_to(m)
 
     Draw(
         export=False,
@@ -96,4 +179,18 @@ def render_area_selector(home_lat, home_lon, zoom_start=17):
 
     output = st_folium(m, width=None, height=500, use_container_width=True, key="area_selector_map")
 
-    return extract_polygon_points(output)
+    current_clicked = (output or {}).get("last_clicked")
+    # Only the FIRST click (while no launch point is set yet) sets it.
+    # Once set, further clicks are left alone - that's what lets the Draw
+    # tool's own vertex clicks (which also show up as "last_clicked") be
+    # used freely afterward to draw the inspection area.
+    if launch_point is None and is_new_click(current_clicked, st.session_state["prev_last_clicked"]):
+        new_launch_point = extract_home_point(output)
+        if new_launch_point:
+            st.session_state["launch_point"] = new_launch_point
+
+    st.session_state["prev_last_clicked"] = current_clicked
+
+    drawn_latlon = extract_polygon_points(output)
+
+    return drawn_latlon, st.session_state["launch_point"]
