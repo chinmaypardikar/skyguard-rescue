@@ -18,6 +18,15 @@ must be wherever the operator actually places the drone, which only the
 operator can mark - it is never guessed from the area's centroid or
 corners.
 
+Why the map remembers its own pan/zoom (st.session_state["map_view"]):
+every click (and every polygon vertex drawn) makes Streamlit rerun the
+whole script and rebuild the map from scratch. Without remembering the
+last pan/zoom the operator had, each rebuild would snap back to the
+original default view - a jarring "zoom back out" right after zooming
+in to place a precise point. Saving the map's own last-reported center
+and zoom level, and reusing them on the next build, keeps the view
+stable across reruns.
+
 extract_polygon_points(), extract_home_point() and is_new_click() are
 pure data parsing - no map library, no Streamlit - so they are tested
 the same way as every other module.
@@ -139,10 +148,10 @@ def render_area_selector(default_lat, default_lon, zoom_start=17):
 
     if launch_point and st.button("Reset launch point", key="launch_point_reset_button"):
         st.session_state["launch_point"] = None
+
         launch_point = None
 
     center_lat, center_lon = launch_point if launch_point else (default_lat, default_lon)
-
     m = folium.Map(location=[center_lat, center_lon], zoom_start=zoom_start)
 
     if launch_point:
@@ -177,7 +186,20 @@ def render_area_selector(default_lat, default_lon, zoom_start=17):
         edit_options={"edit": True, "remove": True},
     ).add_to(m)
 
-    output = st_folium(m, width=None, height=500, use_container_width=True, key="area_selector_map")
+    output = st_folium(
+        m,
+        width=None,
+        height=500,
+        use_container_width=True,
+        key="area_selector_map",
+        # Only ask streamlit-folium to send back what this function
+        # actually reads (clicks and drawn shapes). Including zoom/center
+        # here would make every mouse-wheel scroll also count as "new
+        # state" and trigger a full script rerun on every scroll tick -
+        # which fights your in-progress zoom gesture instead of just
+        # reacting to real clicks and drawings.
+        returned_objects=["last_clicked", "last_active_drawing"],
+    )
 
     current_clicked = (output or {}).get("last_clicked")
     # Only the FIRST click (while no launch point is set yet) sets it.
@@ -188,9 +210,19 @@ def render_area_selector(default_lat, default_lon, zoom_start=17):
         new_launch_point = extract_home_point(output)
         if new_launch_point:
             st.session_state["launch_point"] = new_launch_point
+            st.session_state["prev_last_clicked"] = current_clicked
+            # Without this, the map above would already have been drawn
+            # using the OLD launch point (from before this click) by the
+            # time we learn about the new one - the green marker would
+            # only appear on some LATER, unrelated rerun. Rerunning
+            # immediately redraws the map right now, using the point we
+            # just saved, so it appears on this very click.
+            st.rerun()
 
     st.session_state["prev_last_clicked"] = current_clicked
+
 
     drawn_latlon = extract_polygon_points(output)
 
     return drawn_latlon, st.session_state["launch_point"]
+

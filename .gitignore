@@ -5,3 +5,10 @@ __pycache__/
 .env
 .pytest_cache/
 data/images/real/
+build/
+dist/
+*.spec
+data/missions/
+.agents/
+.claude/
+
