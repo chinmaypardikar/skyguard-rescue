@@ -185,3 +185,41 @@ CONSIDER ALTERNATIVE RECOVERY LOCATION, REQUEST HUMAN INTERVENTION.
 
 ## Repo
 - GitHub: https://github.com/chinmaypardikar/skyguard-rescue (private).
+## Standalone Mac app (Week 8 stretch goal) - DONE
+
+Entry point: run_app.py (launches the Streamlit dashboard via streamlit.web.cli,
+forces production mode, and pre-imports the project's own top-level packages so
+PyInstaller's analyzer can trace them).
+
+Install PyInstaller once per machine:
+python -m pip install pyinstaller
+
+Full working build command (run from the project root, with the venv active):
+pyinstaller --name SkyguardRescue --onedir --windowed --add-data "dashboard:dashboard" --add-data "config:config" --add-data "app:app" --add-data "energy_prediction:energy_prediction" --add-data "mission_planning:mission_planning" --add-data "recovery:recovery" --add-data "risk_assessment:risk_assessment" --add-data "weather:weather" --add-data "data:data" --copy-metadata streamlit --collect-data streamlit --hidden-import streamlit.runtime.scriptrunner.magic_funcs --collect-all folium --collect-all streamlit_folium run_app.py
+
+Output: dist/SkyguardRescue.app. Run it with "open dist/SkyguardRescue.app" (if
+that fails with a Launch Services error like -1712, run the binary directly
+instead: ./dist/SkyguardRescue.app/Contents/MacOS/SkyguardRescue).
+
+Known fixes baked into this build (don't remove without re-testing):
+- --add-data for every top-level project package, not just dashboard/config:
+  PyInstaller never scans dashboard/app.py's own imports since it's bundled as
+  raw data, not analyzed code.
+- run_app.py forces STREAMLIT_GLOBAL_DEVELOPMENT_MODE=false and pre-imports
+  app.config, otherwise Streamlit opens the wrong port, or Python confuses the
+  real "app" package with dashboard/app.py itself (same filename).
+- --copy-metadata/--collect-data streamlit and --collect-all for
+  folium/streamlit_folium: these ship extra non-code files PyInstaller misses by
+  default.
+- dashboard/mission_export.py saves exported .plan files to
+  ~/SkyguardRescue Missions/ (not a path relative to the module's own file),
+  since that location would be hidden inside the app bundle when packaged.
+
+Running tests: use "python -m pytest", not bare "pytest" - bare pytest does not
+reliably add the project root to Python's import path, which makes every
+top-level package (app, dashboard, weather, etc.) fail to import even though
+nothing is actually broken.
+
+Windows build: not started yet - deferred per project owner's own choice
+("do Mac first, Windows later").
+

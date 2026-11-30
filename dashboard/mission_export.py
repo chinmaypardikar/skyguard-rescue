@@ -1,12 +1,15 @@
 """
 Week 7 Step E4: export a SKYGUARD RESCUE mission plan as a QGroundControl
-.plan file, and (on macOS) open it directly in QGroundControl.
+.plan file, and (on macOS) open QGroundControl so the operator can load it.
 
 IMPORTANT - what this module does and does NOT do:
 - It only writes a JSON file to disk, in the format QGroundControl reads.
-- "Opening" the file just asks the operating system to launch QGroundControl
-  with that file (the same as double-clicking it in Finder) - this is file
-  handling on the operator's own computer, nothing more.
+- "Opening" QGroundControl just asks the operating system to launch the
+  application - this is app launching on the operator's own computer,
+  nothing more. QGroundControl does not register itself as a handler for
+  .plan files on macOS, so it cannot be told to open a specific file this
+  way; the operator loads the file themselves using QGroundControl's own
+  File -> Open, with the path shown in the dashboard.
 - This module NEVER connects to a drone, a flight controller, or sends any
   command anywhere. Uploading the mission to the real Pixhawk, arming, and
   starting the mission are separate, deliberate actions the operator takes
@@ -31,6 +34,15 @@ EXPORT_BLOCKING_DECISIONS = {"REQUEST_HUMAN_INTERVENTION"}
 EXPORT_BLOCKING_RISK_LEVELS = {"CRITICAL"}
 EXPORT_CAUTION_DECISIONS = {"REROUTE", "RETURN_HOME", "CONSIDER_ALTERNATIVE_RECOVERY_LOCATION"}
 EXPORT_CAUTION_RISK_LEVELS = {"MEDIUM", "HIGH"}
+
+# Exported missions always go to a plain folder in the operator's own home
+# directory - never somewhere relative to this file's own location. When
+# this app is packaged (PyInstaller), this file's own location is a
+# temporary folder INSIDE the app bundle itself, which is hard to find in
+# Finder and can be wiped out if the app is ever reinstalled or updated.
+# A stable, easy-to-find folder in the operator's home directory works the
+# same way whether running from source or from the packaged app.
+DEFAULT_MISSIONS_DIR = Path.home() / "SkyguardRescue Missions"
 
 
 def export_gate_status(decision, overall_risk):
@@ -97,9 +109,14 @@ def export_plan_file(plan, home_lat, home_lon, output_dir=None, cruise_speed_ms=
     """
     Write a QGroundControl .plan file to disk for this mission and
     return its Path. Pure file-writing - no drone connection.
+
+    Defaults to a plain folder in the operator's home directory (see
+    DEFAULT_MISSIONS_DIR) rather than anywhere relative to this file's
+    own location, so it works the same whether running from source or
+    from the packaged standalone app.
     """
     if output_dir is None:
-        output_dir = Path(__file__).resolve().parent.parent / "data" / "missions"
+        output_dir = DEFAULT_MISSIONS_DIR
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -113,14 +130,23 @@ def export_plan_file(plan, home_lat, home_lon, output_dir=None, cruise_speed_ms=
 
 def open_in_qgroundcontrol(path):
     """
-    Ask macOS to open the given .plan file with QGroundControl (same as
-    double-clicking the file in Finder). Returns True if the command was
-    issued, False if that failed (e.g. QGroundControl isn't installed,
-    or this isn't macOS). Never connects to a drone - only opens a file
-    in an application on this computer.
+    Ask macOS to launch QGroundControl (same as opening it from
+    Applications or Spotlight). Returns True if the command was issued,
+    False if that failed (e.g. QGroundControl isn't installed, or this
+    isn't macOS).
+
+    Does NOT pass the file path to the "open" command: QGroundControl
+    does not register itself as a handler for .plan files on macOS (this
+    was tested directly - `open <file>.plan` fails with
+    kLSApplicationNotFoundErr), so no application, including this one,
+    can hand it a file this way. The operator loads the file themselves
+    using QGroundControl's own File -> Open, with the path shown in the
+    dashboard. Never connects to a drone - only launches an application
+    on this computer.
     """
     try:
-        subprocess.run(["open", "-a", "QGroundControl", str(path)], check=True)
+        subprocess.run(["open", "-a", "QGroundControl"], check=True)
         return True
     except (subprocess.CalledProcessError, FileNotFoundError, OSError):
         return False
+
