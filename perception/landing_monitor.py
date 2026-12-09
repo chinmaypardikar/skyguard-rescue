@@ -16,7 +16,7 @@ that a favourable average must never override a mandatory safety flag.
 This module only recommends a decision - CONTINUE_DESCENT, HOLD_AND_REASSESS,
 or ABORT_LANDING. It never touches the motors or flight controller.
 """
-from perception.hazard_check import assess_candidate_safety, find_hazards
+from perception.hazard_check import assess_candidate_safety, find_all_hazards
 from perception.landing_areas import ground_resolution_m_per_px
 
 STATUS_SEVERITY = {"CLEAR": 0, "HAZARD_NEARBY": 1, "HAZARD_OVERLAP": 2}
@@ -55,7 +55,7 @@ def assess_descent(frames, target_xy, perception_settings, mission_settings):
         m_per_px = ground_resolution_m_per_px(altitude_m, mission_settings["camera_hfov_deg"], width)
         required_radius_px = (perception_settings["landing_zone_diameter_m"] / 2.0) / m_per_px
 
-        hazards = find_hazards(image, m_per_px, perception_settings)
+        hazards = find_all_hazards(image, m_per_px, perception_settings)
         candidate = {"x_px": target_xy[0], "y_px": target_xy[1]}
         result = assess_candidate_safety(candidate, hazards, required_radius_px, m_per_px, perception_settings)
 

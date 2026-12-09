@@ -209,3 +209,51 @@ if __name__ == "__main__":
     out_path = data_images / f"{stem}_hazards.png"
     cv2.imwrite(str(out_path), marked)
     print(f"Saved marked image to {out_path}")
+
+
+def person_hazards_from_landing_site(image, m_per_px, perception_settings):
+    """
+    Run the ML-based (HOG+SVM, pretrained) person detector from
+    landing_site.py and convert any detections into hazard dicts in the
+    same shape find_hazards() produces, so they slot straight into
+    assess_candidate_safety() alongside the rule-based contrast hazards.
+
+    Unlike find_hazards() (a hand-written contrast-edge rule), this uses
+    a genuinely trained machine-learning classifier (an SVM trained on
+    real pedestrian images, built into OpenCV) to recognise PEOPLE
+    specifically - not just "something that contrasts with the
+    background".
+    """
+    from perception.landing_site import assess_landing_zone
+
+    min_confidence = perception_settings.get("ml_person_min_confidence", 0.0)
+    result = assess_landing_zone(image, min_confidence=min_confidence)
+
+    hazards = []
+    for d in result.detections:
+        x0, y0 = d.x, d.y
+        w, h = d.width, d.height
+        cx, cy = x0 + w / 2.0, y0 + h / 2.0
+        hazards.append({
+            "x_px": float(cx), "y_px": float(cy),
+            "width_m": w * m_per_px, "height_m": h * m_per_px,
+            "area_m2": (w * h) * (m_per_px ** 2),
+            "box_px": (int(x0), int(y0), int(x0 + w), int(y0 + h)),
+            "source": "ml_person_detector",
+            "confidence": d.confidence,
+        })
+    return hazards
+
+
+def find_all_hazards(image, m_per_px, perception_settings):
+    """
+    Combine the rule-based contrast hazards (find_hazards) with the
+    ML-based person detections (person_hazards_from_landing_site), so a
+    detected PERSON always counts as a landing hazard even on ground
+    that looks perfectly smooth and uniform to the contrast filter.
+    """
+    geometric_hazards = find_hazards(image, m_per_px, perception_settings)
+    person_hazards = person_hazards_from_landing_site(image, m_per_px, perception_settings)
+    combined = geometric_hazards + person_hazards
+    combined.sort(key=lambda hz: hz["area_m2"], reverse=True)
+    return combined

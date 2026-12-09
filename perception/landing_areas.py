@@ -67,7 +67,7 @@ def find_landing_candidates(image, perception_settings, mission_settings):
     smooth_mask = smooth_area_mask(image, perception_settings)
     smooth_fraction = float(smooth_mask.mean())
 
-    working_mask = smooth_mask.copy()
+    working_mask = smooth_mask.astype(np.uint8)
     candidates = []
     max_candidates = perception_settings["max_candidates"]
 
