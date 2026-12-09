@@ -3,3 +3,4 @@ pytest
 requests
 opencv-python==4.11.0.86
 scikit-image
+streamlit
